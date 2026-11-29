@@ -49,6 +49,8 @@ function slide(s, i) {
     b = framed('right:170px;top:110px', s.ph, s.pos, 640, 800, 4) + `<div class="wrap" style="right:900px">${tag(s.tag)}${hh(s, 140)}<div class="sub" style="font-size:42px">${s.sub}</div></div>`;
   } else if (s.L === 'big') {
     b = `<div class="wrap">${tag(s.tag)}${hh(s, s.w.length + s.p.length > 55 ? 104 : 128)}<div class="sub" style="font-size:42px;max-width:1600px">${s.sub}</div>${s.chat ? `<div style="margin-top:44px"><span class="chat">${s.chat}</span></div>` : ''}</div>`;
+  } else if (s.L === 'read') {
+    b = `<div class="wrap">${tag(s.tag)}<div class="h" style="font-size:64px;margin-top:20px"><span class="p">${s.w}</span></div><div style="font:400 38px/1.5 Mont;color:#E8E8EC;margin-top:26px;max-width:1650px">${s.t}</div></div>`;
   } else if (s.L === 'vs') {
     const hd = s.heads ? `<tr><th>${s.heads[0]}</th><th></th><th class="b">${s.heads[1]}</th></tr>` : '';
     b = `<div class="wrap">${tag(s.tag)}${hh(s, 104)}<table class="vs">${hd}${s.rows.map(r => `<tr><td class="a">${r[0]}</td><td class="m">→</td><td class="b">${r[1]}</td></tr>`).join('')}</table></div>`;

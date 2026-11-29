@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const F = process.argv[2], OUT = process.argv[3];
 const D = require('./guide20_data');
 const IMG = path.resolve(__dirname, '../../launch/diamond/img'), img = f => `file://${IMG}/${f}`;
-const W = 1240, H = 1754;
+const W = 1240, H = 1754; const crop = require('./pcrop');
 const ff = (fam, w, file, ur = '') => `@font-face{font-family:${fam};font-weight:${w};src:url(file://${F}/${file})${ur ? ';unicode-range:' + ur : ''}}`;
 const LAT = 'U+0000-00FF,U+2000-206F,U+2190-21FF';
 const fonts = [500, 600, 700].map(w => ff('Osw', w, `oswald/files/oswald-cyrillic-${w}-normal.woff2`) + ff('Osw', w, `oswald/files/oswald-latin-${w}-normal.woff2`, LAT)).join('')
@@ -55,7 +55,7 @@ const sparks = [[1080, 120], [1150, 620], [60, 1400], [700, 70], [980, 1560], [4
 const bg = `<div class="bgl"><div class="grid"></div>${sparks}</div>`;
 const framed = (style, inner, rot) => `<div style="position:absolute;${style};transform:rotate(${rot}deg);z-index:2"><div class="tape" style="right:-50px;top:-12px;transform:rotate(32deg)"></div><div class="tape" style="left:-55px;bottom:-10px;transform:rotate(32deg)"></div><div style="border-radius:28px;overflow:hidden;border:1px solid rgba(255,255,255,.08)">${inner}</div></div>`;
 const cover = `<div style="position:relative;width:${W}px;height:${H}px;overflow:hidden">${bg.replace('position:fixed', 'position:absolute')}
- ${framed('left:150px;top:120px', `<img src="${img('s_flowers.jpg')}" style="display:block;width:700px;height:820px;object-fit:cover;object-position:45% 30%">`, -4)}
+ ${framed('left:150px;top:120px', `<img src="${crop('s_flowers.jpg', '45% 30%', 700, 820)}" style="display:block;width:700px;height:820px">`, -4)}
  <div style="position:absolute;left:90px;right:90px;top:1060px;z-index:3">
   <span class="tag"><b>✦</b>Гайд от Ксюши · сохрани себе</span>
   <div class="h" style="font-size:112px;margin:26px 0 0"><span class="w">20 вопросов</span> <span class="p">мужчине</span></div>
@@ -82,12 +82,12 @@ ${D.rule.check.map(c => `<div class="chk"><span class="b"></span>${c}</div>`).jo
 <div class="res"><span class="lab">Помни</span><span class="rt">Ты не проходишь кастинг на роль его женщины. <b>Ты тоже выбираешь.</b></span></div>
 <div class="sect"></div><span class="tag"><b>✦</b>Честно</span>
 <div class="h m"><span class="w">А если вопросы</span><br><span class="p">не помогают?</span></div>
-<div style="position:relative;height:420px;margin:0 0 30px">${framed('left:330px;top:10px', `<img src="${img('p_face.jpg')}" style="display:block;width:400px;height:380px;object-fit:cover;object-position:50% 22%">`, 3)}</div>
+<div style="position:relative;height:420px;margin:0 0 30px">${framed('left:330px;top:10px', `<img src="${crop('p_face.jpg', '50% 22%', 400, 380)}" style="display:block;width:400px;height:380px">`, 3)}</div>
 ${D.pain.t.slice(0, 2).map(t => `<p>${t}</p>`).join('')}
 <div class="card hl" style="margin:24px 0;page-break-inside:avoid"><div style="font:700 30px Osw;text-transform:uppercase;color:#fff;margin-bottom:6px">Узнаёшь себя?</div><ul class="ul">${D.pain.list.map(l => `<li>${l}</li>`).join('')}</ul></div>
 <p style="font-size:27px">${D.pain.t[2].replace('И их можно поменять.', '<i>И их можно поменять.</i>')}</p>
 <div class="h m" style="margin-top:50px"><span class="w">Истории</span> <span class="p">учениц</span></div>
-${D.cases.map(c => `<div class="card case"><div class="ph" style="background-image:url(${img(c.ph)});${c.ph.startsWith('rv') ? 'background-size:contain;background-repeat:no-repeat;background-position:center;background-color:#0f0f12' : 'background-position:50% 30%'}"></div><div><div class="nm">${c.name}</div><p style="margin:0">${c.t}</p><div class="cq">${c.q}</div></div></div>`).join('')}
+${D.cases.map(c => `<div class="card case"><img class="ph" src="${crop(c.ph, '50% 45%', 360, 450)}" style="display:block;flex:none;width:360px;height:450px;border-radius:22px"><div><div class="nm">${c.name}</div><p style="margin:0">${c.t}</p><div class="cq">${c.q}</div></div></div>`).join('')}
 <div class="sect"></div><span class="tag"><b>✦</b>Со мной и психологом Олей</span>
 <div class="h m"><span class="w">Программа</span><br><span class="p">«Девушка на миллион»</span></div>
 <p>${D.prog.sub}</p>
@@ -97,7 +97,7 @@ ${D.prog.items.map((it, k) => `<div class="card pi"><span class="n">${k + 1}</sp
 <div style="display:flex;gap:40px;align-items:flex-start">
  <div style="flex:1"><span class="tag"><b>✦</b>Бесплатно</span><div class="h m"><span class="w">Хочешь уже</span><br><span class="p">поменять жизнь?</span></div>
  <p style="font-size:27px">${D.cta.t.replace('надоело ходить по одному кругу', '<b>надоело ходить по одному кругу</b>')}</p></div>
- <div style="flex:none;position:relative;width:380px;height:470px;margin-top:20px">${framed('left:0;top:0', `<img src="${img('s_mirror.jpg')}" style="display:block;width:360px;height:450px;object-fit:cover;object-position:50% 25%">`, 4)}</div>
+ <div style="flex:none;position:relative;width:380px;height:470px;margin-top:20px">${framed('left:0;top:0', `<img src="${crop('s_mirror.jpg', '50% 25%', 360, 450)}" style="display:block;width:360px;height:450px">`, 4)}</div>
 </div>
 <div class="card hl" style="margin-top:50px;display:flex;gap:40px;align-items:center;page-break-inside:avoid">
  <div style="flex:none;background:#fff;border-radius:22px;padding:16px"><img src="${img('qr_yoursksu2.png')}" style="width:260px;display:block"></div>

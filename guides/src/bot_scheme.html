@@ -1,0 +1,61 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+body{width:1080px;background:#0B0B0D;color:#fff;font-family:Inter,sans-serif;padding:56px 48px}
+h1{font-size:54px;font-weight:900;letter-spacing:-1px}h1 span{color:#F0479A}
+.sub{color:#bbb;font-size:24px;margin:10px 0 40px}
+.sec{margin:36px 0 16px;font-size:30px;font-weight:800;color:#F0479A;text-transform:uppercase;letter-spacing:1px}
+.note{color:#aaa;font-size:21px;margin:-6px 0 16px}
+.box{background:#1a1a1f;border:2px solid #333;border-radius:20px;padding:20px 24px;font-size:24px;line-height:1.35}
+.box b{font-size:27px}.box small{display:block;color:#aaa;font-size:20px;margin-top:6px}
+.hl{border-color:#F0479A;background:#2a1220}
+.arrow{text-align:center;font-size:34px;color:#F0479A;line-height:1.1;margin:6px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.btn{display:inline-block;background:#F0479A;color:#fff;border-radius:12px;padding:4px 12px;font-size:19px;font-weight:700;margin:6px 6px 0 0}
+.tl{display:grid;grid-template-columns:170px 1fr;gap:12px;align-items:stretch;margin-bottom:12px}
+.t{background:#F0479A;border-radius:16px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:23px;text-align:center;padding:8px}
+.stop{margin-top:10px;color:#F0479A;font-size:21px;font-weight:700}
+</style></head><body>
+<h1>Бот клуба: <span>что за чем идёт</span></h1>
+<div class="sub">Номера сообщений — как в тексте, который я прислала в чат</div>
+
+<div class="sec">1 · Вход</div>
+<div class="box hl"><b>Девочка нажала «Старт»</b><small>из рилса, сторис или по ссылке</small></div>
+<div class="arrow">↓ сразу</div>
+<div class="box hl"><b>1. Приветствие</b> — кружок или голосовое + текст «Этот клуб для тебя, если…»<br>
+<span class="btn">🦋 Что внутри</span><span class="btn">⭐️ Отзывы</span><span class="btn">❓ Вопросы</span><span class="btn">💗 Войти в клуб</span></div>
+
+<div class="sec">2 · Кнопки (открываются, когда нажала)</div>
+<div class="note">Не по времени — девочка сама выбирает, куда нажать</div>
+<div class="grid">
+<div class="box"><b>2. Что внутри клуба</b><small>кнопка «🦋 Что внутри»</small></div>
+<div class="box"><b>3. Отзывы и результаты</b><small>кнопка «⭐️ Отзывы»</small></div>
+<div class="box"><b>6. Частые вопросы</b><small>кнопка «❓ Вопросы»</small></div>
+<div class="box hl"><b>4. Тарифы</b><small>кнопка «💗 Войти в клуб»<br>990 ₽ · 2 490 ₽ · 4 490 ₽</small></div>
+</div>
+<div class="arrow">↓</div>
+<div class="grid">
+<div class="box"><b>5. Оплата из-за границы</b><small>кнопка «🌍» → пишет в @yoursksu2</small></div>
+<div class="box hl"><b>Оплата</b><small>оплатила → раздел 4<br>не оплатила → раздел 3</small></div>
+</div>
+
+<div class="sec">3 · Если не оплатила</div>
+<div class="note">Приходят сами по времени. Оплатила — напоминания сразу прекращаются</div>
+<div class="tl"><div class="t">через 30–60 мин</div><div class="box"><b>7.1 «Оплата не завершилась»</b><small>только если нажала тариф и не оплатила</small></div></div>
+<div class="tl"><div class="t">через 1 день</div><div class="box"><b>7.2 Моя история</b><small>измена, такси, Стас, «я перестала соглашаться на меньшее»</small></div></div>
+<div class="tl"><div class="t">через 2 дня</div><div class="box"><b>7.3 «Знакомо?»</b><small>боль и узнавание</small></div></div>
+<div class="tl"><div class="t">через 3 дня</div><div class="box"><b>7.4 Отзывы</b><small>2–3 свежих скрина</small></div></div>
+<div class="tl"><div class="t">через 5 дней</div><div class="box"><b>7.5 Сомнения</b><small>«а вдруг не подойдёт / нет времени»</small></div></div>
+<div class="tl"><div class="t">через 7 дней</div><div class="box"><b>7.6 Последнее сообщение</b><small>«двери открыты, ты достойна»</small></div></div>
+<div class="stop">Дальше бот молчит. Пишет только по поводу (новый сезон, эфир) — не чаще 1–2 раз в месяц</div>
+
+<div class="sec">4 · После оплаты</div>
+<div class="tl"><div class="t">сразу</div><div class="box hl"><b>8.1 Добро пожаловать</b><small>кружок + ссылки на канал, чат девочек, чат знакомств + «с чего начать»</small></div></div>
+<div class="tl"><div class="t">через 3 дня</div><div class="box"><b>8.2 «Как ты?»</b><small>напомнить про медитации и чат</small></div></div>
+<div class="tl"><div class="t">в чате</div><div class="box"><b>8.3 Правила чата</b><small>закрепить один раз в чате девочек</small></div></div>
+
+<div class="sec">5 · Подписка (каждый месяц)</div>
+<div class="tl"><div class="t">за 1 день до продления</div><div class="box"><b>9.1 Напоминание</b><small>«завтра продлится, вот что тебя ждёт»</small></div></div>
+<div class="tl"><div class="t">продлилась</div><div class="box"><b>9.2 «Ты остаёшься с нами»</b><small>+ предложение перейти на 3 месяца (только для помесячной)</small></div></div>
+<div class="tl"><div class="t">не прошла оплата</div><div class="box"><b>9.3 «Не получилось продлить»</b><small>место держим 3 дня</small></div></div>
+<div class="tl"><div class="t">отменила</div><div class="box"><b>9.4 Опрос «почему ушла»</b> → <b>9.5 «Двери открыты»</b><small>после ответа на опрос</small></div></div>
+</body></html>

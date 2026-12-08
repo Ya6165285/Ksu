@@ -23,16 +23,18 @@ body{width:1080px;height:1350px;overflow:hidden;position:relative;font-family:Mo
 .nt .m{font-weight:400;font-size:30px;line-height:1.3;color:#eee}
 .nt .tm{position:absolute;right:28px;top:20px;font-size:20px;color:#aaa}
 .u{background:#8e8e93}.l{background:#C9A27E}
+.hl{position:absolute;left:60px;right:60px;transform:translateY(-50%);text-align:center;color:#fff;font-weight:300;font-size:50px;line-height:1.12;text-shadow:0 1px 14px rgba(0,0,0,.45)}
 .mark{position:absolute;left:0;right:0;bottom:40px;text-align:center;color:rgba(255,255,255,.8);font-size:22px;letter-spacing:5px;font-weight:500;text-shadow:0 1px 8px rgba(0,0,0,.5)}`;
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1080, height: 1350 } });
   for (const [i, s] of spec.slides.entries()) {
-    const src = img(s.photo);
+    const src = s.photo ? img(s.photo) : '';
     let bg;
     if (s.fit) bg = `<div class="blur" style="background-image:url(${src})"></div><img class="fit" src="${src}" style="${s.ftop!=null?`top:${s.ftop}px;transform:none`:''}">`;
     else bg = `<div class="bg" style="background-image:url(${src});background-position:${s.pos || 'center 30%'}"></div>`;
-    const shade = `<div class="shade" style="background:${s.shade || 'linear-gradient(180deg,rgba(0,0,0,0) 38%,rgba(10,5,8,.62) 100%)'}"></div>`;
+    const shade = s.halves ? '' : `<div class="shade" style="background:${s.shade || 'linear-gradient(180deg,rgba(0,0,0,0) 38%,rgba(10,5,8,.62) 100%)'}"></div>`;
+    if (s.halves) bg = s.halves.map((h, k) => `<div style="position:absolute;left:0;right:0;top:${k*675}px;height:675px;overflow:hidden"><div class="bg" style="background-image:url(${img(h.photo)});background-position:${h.pos || 'center 35%'}"></div><div class="shade" style="background:rgba(0,0,0,.22)"></div><div class="hl" style="top:${h.ty ?? 52}%">${h.text}</div></div>`).join('') + '<div style="position:absolute;left:0;right:0;top:674px;height:3px;background:#fff"></div>';
     let fg = '';
     if (s.text) fg = `<div class="ch ${s.cls || ''}" style="top:${s.top ?? 'auto'};bottom:${s.bottom ?? 'auto'}">${s.text}</div>`;
     if (s.pair) {

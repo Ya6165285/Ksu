@@ -16,12 +16,15 @@ body{width:1080px;height:1350px;overflow:hidden;position:relative;font-family:Mo
 .body{font-size:40px;line-height:1.35;text-align:left;font-weight:300}
 .body p{margin:0 0 26px}
 .cta{display:inline-block;margin-top:34px;padding:22px 46px;border-radius:999px;background:rgba(255,255,255,.92);color:#3B2230;font-weight:600;font-size:38px;letter-spacing:3px;text-shadow:none}
-.nt{position:absolute;left:56px;right:56px;background:rgba(48,48,52,.78);backdrop-filter:blur(14px);border-radius:34px;padding:26px 30px 28px 132px;color:#fff;min-height:128px}
-.nt .av{position:absolute;left:26px;top:28px;width:78px;height:78px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:500;color:#fff}
-.nt .av:after{content:'';position:absolute;right:-4px;bottom:-4px;width:28px;height:28px;border-radius:50%;background:#34C759;border:3px solid rgba(48,48,52,1)}
-.nt .t{font-weight:600;font-size:30px;margin-bottom:6px}
-.nt .m{font-weight:400;font-size:30px;line-height:1.3;color:#eee}
-.nt .tm{position:absolute;right:28px;top:20px;font-size:20px;color:#aaa}
+.pr{position:absolute;left:52px;right:52px;display:flex;flex-direction:column;gap:22px}
+.ttl{color:#fff;text-align:center;font-weight:400;font-size:60px;line-height:1.15;margin-bottom:26px;text-shadow:0 2px 18px rgba(0,0,0,.5)}
+.ttl b{font-weight:600}
+.nt{position:relative;background:rgba(40,40,44,.74);backdrop-filter:blur(16px);border-radius:36px;padding:30px 120px 32px 196px;color:#fff;min-height:150px}
+.nt .av{position:absolute;left:44px;top:50%;transform:translateY(-50%);width:110px;height:110px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:400;color:#fff}
+.nt .av i{position:absolute;right:-10px;bottom:-6px;width:44px;height:44px;border-radius:11px;background:#34C759;display:flex;align-items:center;justify-content:center}
+.nt .t{font-weight:500;font-size:38px;margin-bottom:6px}
+.nt .m{font-weight:300;font-size:38px;line-height:1.25;color:#f2f2f2}
+.nt .tm{position:absolute;right:32px;top:30px;font-size:24px;color:#b5b5b5}
 .u{background:#8e8e93}.l{background:#C9A27E}
 .hl{position:absolute;left:60px;right:60px;transform:translateY(-50%);text-align:center;color:#fff;font-weight:300;font-size:50px;line-height:1.12;text-shadow:0 1px 14px rgba(0,0,0,.45)}
 .mark{position:absolute;left:0;right:0;bottom:40px;text-align:center;color:rgba(255,255,255,.8);font-size:22px;letter-spacing:5px;font-weight:500;text-shadow:0 1px 8px rgba(0,0,0,.5)}`;
@@ -38,9 +41,10 @@ body{width:1080px;height:1350px;overflow:hidden;position:relative;font-family:Mo
     let fg = '';
     if (s.text) fg = `<div class="ch ${s.cls || ''}" style="top:${s.top ?? 'auto'};bottom:${s.bottom ?? 'auto'}">${s.text}</div>`;
     if (s.pair) {
-      const y = s.y ?? 760;
-      fg = `<div class="nt" style="top:${y}px"><div class="av u">У</div><div class="tm">сейчас</div><div class="t">Тот, для кого ты удобная:</div><div class="m">«${s.pair[0]}»</div></div>
-            <div class="nt" style="top:${y + 190}px"><div class="av l">Л</div><div class="tm">сейчас</div><div class="t">Тот, кто любит тебя:</div><div class="m">«${s.pair[1]}»</div></div>`;
+      const y = s.y ?? 720;
+      const badge = `<svg viewBox="0 0 24 24" width="22" height="22"><path fill="#fff" d="M12 4C7 4 3 7.2 3 11.2c0 2.2 1.2 4.1 3.1 5.4L5.5 20l3.6-2.1c.9.2 1.9.3 2.9.3 5 0 9-3.2 9-7S17 4 12 4z"/></svg>`;
+      const n = (c, l, t, m) => `<div class="nt"><div class="av ${c}">${l}<i>${badge}</i></div><div class="tm">сейчас</div><div class="t">${t}</div><div class="m">«${m}»</div></div>`;
+      fg = (s.title ? `<div class="ttl" style="position:absolute;left:60px;right:60px;top:${s.ty ?? 90}px">${s.title}</div>` : '') + `<div class="pr" style="top:${y}px">${n('u', 'У', 'Тот, для кого ты удобная:', s.pair[0])}${n('l', 'Л', 'Тот, кто любит тебя:', s.pair[1])}</div>`;
     }
     await pg.setContent(`<!doctype html><html><head><meta charset=utf-8><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&display=swap"><style>${css}</style></head><body>${bg}${shade}${fg}${spec.mark ? `<div class="mark">${spec.mark}</div>` : ''}</body></html>`, { waitUntil: 'networkidle' });
     await pg.evaluate(() => document.fonts.ready);

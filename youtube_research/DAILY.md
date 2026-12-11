@@ -3,7 +3,7 @@
 Запускается каждый день около 20:30 по Бали (Asia/Makassar, UTC+8). Сводка должна уйти в Telegram к 21:00.
 
 ## Источники и доступы
-- YouTube Data API v3: `https://www.googleapis.com/youtube/v3/...`. Ключ подставляет прокси окружения в заголовок `X-Goog-Api-Key` (в коде ключ не нужен). Методы: `search` (type=video, order=viewCount / date, publishedAfter = последние 30 дней, relevanceLanguage=en или ru), `videos` (statistics, snippet, contentDetails), `channels` (statistics.subscriberCount), `commentThreads` (order=relevance, maxResults 50).
+- YouTube Data API v3: `https://www.googleapis.com/youtube/v3/...`. Ключ в переменной окружения `YOUTUBE_API_KEY`, передавать параметром `key=$YOUTUBE_API_KEY` (никогда не печатать его в логах и не коммитить). Методы: `search` (type=video, order=viewCount / date, publishedAfter = последние 30 дней, relevanceLanguage=en или ru), `videos` (statistics, snippet, contentDetails), `channels` (statistics.subscriberCount), `commentThreads` (order=relevance, maxResults 50).
 - Notion: база «YouTube — идеи Claude» (через коннектор Notion). Это главное хранилище и история.
 - Telegram: бот, токен в переменной окружения `TELEGRAM_BOT_TOKEN`, chat_id в `youtube_research/telegram_chat.txt` (если файла нет — взять из getUpdates после /start).
 - Настройки: `youtube_research/config.md` (ключевые слова, каналы).

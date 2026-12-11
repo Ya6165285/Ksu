@@ -4,7 +4,7 @@
 
 ## Источники и доступы
 - YouTube Data API v3: `https://www.googleapis.com/youtube/v3/...`. Ключ в переменной окружения `YOUTUBE_API_KEY`, передавать параметром `key=$YOUTUBE_API_KEY` (никогда не печатать его в логах и не коммитить). Методы: `search` (type=video, order=viewCount / date, publishedAfter = последние 30 дней, relevanceLanguage=en или ru), `videos` (statistics, snippet, contentDetails), `channels` (statistics.subscriberCount), `commentThreads` (order=relevance, maxResults 50).
-- Notion: база «YouTube — идеи Claude» (через коннектор Notion). Это главное хранилище и история.
+- Notion (коннектор Notion): страница «YouTube — идеи Claude» https://app.notion.com/p/433a91f76a03816f9532e06dcd3a8699 , внутри база «Идеи», data source `collection://433a91f7-6a03-81cb-b05d-000b105ad0e3`. Это главное хранилище и история: каждая идея — строка базы, подробности в полях, статус «Новая».
 - Telegram: бот, токен в переменной окружения `TELEGRAM_BOT_TOKEN`, chat_id в `youtube_research/telegram_chat.txt` (если файла нет — взять из getUpdates после /start).
 - Настройки: `youtube_research/config.md` (ключевые слова, каналы).
 

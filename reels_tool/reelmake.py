@@ -286,7 +286,7 @@ last = "v0"
 for k, (p, t0, t1) in enumerate(layers):
     fc.append(f"[{k+1}:v]format=rgba,trim=0:{t1+0.5:.3f},fade=t=in:st={t0:.3f}:d=0.3:alpha=1,fade=t=out:st={t1-0.3:.3f}:d=0.3:alpha=1,setpts=PTS-STARTPTS[l{k}]")
     fc.append(f"[{last}][l{k}]overlay=0:0:enable='between(t,{t0:.3f},{t1:.3f})':eof_action=pass[v{k+1}]"); last = f"v{k+1}"
-MI = len(layers) + 1; inputs += ["-i", "music.wav"]
+MI = len(layers) + 1; inputs += ["-i", SP.get("music", "music.wav")]
 fc.append(f"[{MI}:a]volume={SP.get('music_vol', 0.14)},atrim=0:{TOTAL:.3f},afade=t=in:d=1.5,afade=t=out:st={max(0, TOTAL-2.5):.3f}:d=2.5[mu]")
 fc.append("[va][mu]amix=inputs=2:normalize=0:duration=first[ao]")
 fc.append(f"[{last}]ass=out/{sid}.ass:fontsdir=/tmp/claude-0/-home-user-Ksu/21eeb84a-cc20-5f20-881d-232b6287b2de/scratchpad/fonts[vo]")

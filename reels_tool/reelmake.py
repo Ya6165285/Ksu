@@ -114,19 +114,10 @@ if PR:
     for s0, e0, t in PR["words"]:
         k = f"{s0:.1f}"; SUB.append((s0, e0, FT[k] if k in FT else norm(t)))
 SUB = sorted(x for x in SUB if x[2] and inside((x[0] + x[1]) / 2))
-chunks, cur = [], []
-for x in SUB:
-    t = x[2]
-    cur.append(x)
-    L = sum(len(x[2]) + 1 for x in cur)
-    if re.search(r"[.!?…]$", t) or (re.search(r"[,:;]$", t) and L > 8) or len(cur) >= 4 or L > 19:
-        chunks.append(cur); cur = []
-if cur: chunks.append(cur)
 
 def tc(t):
     t = max(0, t); h = int(t // 3600); mi = int(t % 3600 // 60); s = t % 60
     return f"{h}:{mi:02d}:{s:05.2f}"
-
 cta = SP.get("cta")  # [prime_word_idx, cta_end_word_idx] or {"tail": seconds}
 if cta and "tail" not in cta:
     T_P = out_t(words[cta[0]][0]); T_E = out_t(words[cta[1]][1]) + 0.3
@@ -134,20 +125,78 @@ elif cta:
     T_E = TOTAL; T_P = TOTAL - cta["tail"]
 HOOK_T = SP.get("hook_t", 3.6)
 
-ass = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "",
+# ---- etalon-style captions: lowercase, word-by-word build-up, one pink italic key line ----
+KEEPCASE = {"ПРАЙМ", "ПРАЙМ-ЭРУ", "ICON", "WOMAN"}
+def clean(t):
+    t = t.strip().replace("…", "")
+    t = re.sub(r"[.,;:!]+$", "", t)
+    return t if t.upper() in KEEPCASE or t.startswith("ПРАЙМ") else t.lower()
+PINK = [x.lower() for x in SP.get("pink", [])]
+phrases, cur = [], []
+for x in SUB:
+    cur.append(x); t = x[2]
+    if re.search(r"[.!?…]$", t) or (re.search(r"[,:;]$", t) and len(cur) >= 3) or len(cur) >= 7:
+        phrases.append(cur); cur = []
+if cur: phrases.append(cur)
+
+def layout(ph):
+    """split a phrase into lines: list of (kind, [word idx in phrase])"""
+    n = len(ph); ws = [clean(x[2]) for x in ph]
+    # pink span: words matching spec keywords, else the last 1-2 words of a 3+ word phrase
+    hit = [k for k, w in enumerate(ws) if any(w.startswith(p) for p in PINK)]
+    if hit:
+        a, b = hit[0], min(hit[-1], hit[0] + 2)
+        if a == b and a > 0 and len(ws[a - 1]) <= 5 and len(ws[a - 1]) + len(ws[a]) <= 13: a -= 1
+    elif n >= 3:
+        b = n - 1; a = b - 1 if len(ws[b]) <= 9 and len(ws[b - 1]) + len(ws[b]) <= 15 else b
+    else: a = b = None
+    lines = []
+    def white(seq):
+        row = []
+        for k in seq:
+            if row and sum(len(ws[j]) + 1 for j in row) + len(ws[k]) > 16: lines.append(("w", row)); row = []
+            row.append(k)
+        if row: lines.append(("w", row))
+    if a is None: white(range(n))
+    else:
+        white(range(0, a)); lines.append(("p", list(range(a, b + 1)))); white(range(b + 1, n))
+    return lines, ws
+
+PINKC, WHITEC = "&HD9A2F5&", "&HFFFFFF&"
+def render(lines, ws, upto):
+    out = []
+    for kind, idx in lines:
+        shown = [ws[k] for k in idx if k <= upto]
+        if not shown: break
+        txt = " ".join(shown)
+        if kind == "p":
+            ln = len(" ".join(ws[k] for k in idx)); fs = 130 if ln <= 11 else max(88, int(130 * 11 / ln))
+            out.append(f"{{\\fnKS Pink\\fs{fs}\\c{PINKC}}}{txt}")
+        else:
+            out.append(f"{{\\fnKS Sub\\fs86\\c{WHITEC}}}{txt}")
+    return "\\N".join(out)
+
+ass = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "WrapStyle: 2", "",
        "[V4+ Styles]",
        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-       "Style: S,Inter ExtraBold,74,&H00FFFFFF,&H00FFFFFF,&H00101010,&H90000000,0,0,0,0,100,100,0,0,1,5,3,5,60,60,0,1",
+       "Style: S,KS Sub,60,&H00FFFFFF,&H00FFFFFF,&HA8000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,8,40,40,0,1",
+       "Style: H,KS Hook,86,&H00FFFFFF,&H00FFFFFF,&H60000000,&H80000000,0,0,0,0,100,100,0,0,1,1.5,3,8,40,40,0,1",
        "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
-for k, ch in enumerate(chunks):
-    s = out_t(ch[0][0]); e = out_t(ch[-1][1])
-    if k + 1 < len(chunks): e = min(max(e, s + 0.35) + 0.25, out_t(chunks[k + 1][0][0]))
-    if s < HOOK_T - 0.05 and SP.get("hook"): pass
-    y = 1430
-    if cta and T_P - 0.2 <= s <= T_E: y = 560  # move up while club overlays cover the lower half
-    text = " ".join(x[2] for x in ch).upper()
-    text = text.replace("ПРАЙМ ЭРУ", "ПРАЙМ-ЭРУ").replace(" -", "-")
-    ass.append(f"Dialogue: 0,{tc(s)},{tc(e)},S,,0,0,0,,{{\\pos({W//2},{y})\\fad(60,60)}}{text}")
+Y_SUB, Y_SUB_CTA = SP.get("sub_y", 330), SP.get("sub_y_cta", 330)
+for k, x in enumerate(SUB):
+    s = out_t(x[0]); e = min(out_t(x[1]) + 0.6, out_t(SUB[k + 1][0])) if k + 1 < len(SUB) else out_t(x[1]) + 0.4
+    if e - s < 0.04: continue
+    w = clean(x[2])
+    y = Y_SUB_CTA if cta and T_P - 0.1 <= s <= T_E else Y_SUB
+    if any(w.lower().startswith(p) for p in PINK):
+        body = f"{{\\fnKS Pink\\fs{130 if len(w) <= 11 else int(130 * 11 / len(w))}\\c{PINKC}}}{w}"; yy = y - 15
+    else:
+        body = f"{{\\fnKS Sub\\fs86\\c{WHITEC}}}{w}"; yy = y
+    ass.append(f"Dialogue: 0,{tc(s)},{tc(e)},S,,0,0,0,,{{\\pos({W//2},{yy})\\blur7}}{body}")
+if SP.get("hook"):
+    hl = [x.upper() for x in SP["hook"]]
+    body = "\\N".join(hl[:-1]) + "\\N{\\c&HB46AF0&}" + hl[-1]
+    ass.append(f"Dialogue: 1,{tc(0)},{tc(HOOK_T)},H,,0,0,0,,{{\\pos({W//2},{SP.get('hook_y', 230)})\\fad(0,200)}}{body}")
 open(f"out/{sid}.ass", "w").write("\n".join(ass))
 
 # ---------- overlay images ----------
@@ -218,18 +267,13 @@ def panel():
     return with_shadow(im)
 
 layers = []  # (png, t0, t1)
-if SP.get("hook"):
-    hk = hook_img(SP["hook"]); canvas(hk, W / 2, SP.get("hook_y", 170)).save(f"out/{sid}_hook.png")
-    layers.append((f"out/{sid}_hook.png", 0, HOOK_T))
 if cta:
-    pn = panel(); cc = club_card()
-    T_C = T_P + SP.get("panel_s", 3.2)
-    canvas(pn, W / 2, H - pn.height - 110).save(f"out/{sid}_panel.png")
-    canvas(cc, W / 2, H - cc.height - 90).save(f"out/{sid}_club.png")
-    if T_C < T_E - 0.8:
-        layers.append((f"out/{sid}_panel.png", T_P, T_C)); layers.append((f"out/{sid}_club.png", T_C, T_E))
-    else:
-        layers.append((f"out/{sid}_panel.png", T_P, T_E))
+    sc = Image.open("in/3307.bin").convert("RGB"); cw = SP.get("club_w", 440)
+    sc = sc.resize((cw, round(sc.height * cw / sc.width)), Image.LANCZOS)
+    mk = Image.new("L", sc.size); ImageDraw.Draw(mk).rounded_rectangle((0, 0, sc.width - 1, sc.height - 1), 34, fill=255)
+    sc = sc.convert("RGBA"); sc.putalpha(mk)
+    canvas(with_shadow(sc, 30, 120), W / 2, SP.get("club_y", 1240)).save(f"out/{sid}_club.png")
+    layers.append((f"out/{sid}_club.png", T_P, T_E))
 
 # ---------- render ----------
 sel = "+".join(f"between(t,{s:.3f},{e:.3f})" for s, e in iv)
@@ -237,12 +281,15 @@ open(f"out/{sid}_sel.txt", "w").write(sel)
 inputs = ["-i", f"in/{SP['src']}.bin"]
 for p, _, _ in layers: inputs += ["-loop", "1", "-framerate", "30", "-i", p]
 fc = [f"[0:v]fps=30,scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},select='{sel}',setpts=N/30/TB,format=yuv420p[v0]",
-      f"[0:a]aselect='{sel}',asetpts=N/SR/TB,highpass=f=80,loudnorm=I=-15:TP=-1.5:LRA=9,aresample=48000[ao]"]
+      f"[0:a]aselect='{sel}',asetpts=N/SR/TB,highpass=f=80,loudnorm=I=-15:TP=-1.5:LRA=9,aresample=48000,aformat=channel_layouts=stereo[va]"]
 last = "v0"
 for k, (p, t0, t1) in enumerate(layers):
     fc.append(f"[{k+1}:v]format=rgba,trim=0:{t1+0.5:.3f},fade=t=in:st={t0:.3f}:d=0.3:alpha=1,fade=t=out:st={t1-0.3:.3f}:d=0.3:alpha=1,setpts=PTS-STARTPTS[l{k}]")
     fc.append(f"[{last}][l{k}]overlay=0:0:enable='between(t,{t0:.3f},{t1:.3f})':eof_action=pass[v{k+1}]"); last = f"v{k+1}"
-fc.append(f"[{last}]ass=out/{sid}.ass:fontsdir={F}[vo]")
+MI = len(layers) + 1; inputs += ["-i", "music.wav"]
+fc.append(f"[{MI}:a]volume={SP.get('music_vol', 0.14)},atrim=0:{TOTAL:.3f},afade=t=in:d=1.5,afade=t=out:st={max(0, TOTAL-2.5):.3f}:d=2.5[mu]")
+fc.append("[va][mu]amix=inputs=2:normalize=0:duration=first[ao]")
+fc.append(f"[{last}]ass=out/{sid}.ass:fontsdir=/tmp/claude-0/-home-user-Ksu/21eeb84a-cc20-5f20-881d-232b6287b2de/scratchpad/fonts[vo]")
 cmd = ["ffmpeg", "-loglevel", "error", "-y", *inputs, "-filter_complex", ";".join(fc), "-map", "[vo]", "-map", "[ao]",
        "-t", f"{TOTAL:.3f}", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
        "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", f"out/{sid}.mp4"]

@@ -98,26 +98,22 @@ def typed(t):                                          # how much of the message
     k = len(MSG) - int((t - 12.35) / 0.62 * len(MSG)); return MSG[:max(0, k)]
 fcache = {}
 
-F_BUB = font("Inter:style=Medium", 42); F_BUBB = font("Inter:style=Bold", 42)
+F_END = font("Montserrat", 51, "Medium"); F_ENDB = font("Montserrat", 51, "Bold")
 
-def bubble(lines, y):                                  # chat-style plaque over the video, like her earlier reel
+def cta():                                             # same ending as «Ролик по рефу»: white text over the video, ПРАЙМ bold
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    def w(parts): return sum(d.textlength(t, font=F_BUBB if b else F_BUB) for t, b in parts)
-    bw = max(w(l) for l in lines) + 76; bh = len(lines) * 54 + 40
-    x0 = 540 - bw / 2
-    d.rounded_rectangle((x0, y, x0 + bw, y + bh), 36, fill=(26, 26, 30, 175))
-    for k, l in enumerate(lines):
-        x = 540 - w(l) / 2; yy = y + 20 + 27 + k * 54
-        for t, b in l:
-            d.text((x, yy), t, font=F_BUBB if b else F_BUB, fill=PINK if b else (245, 245, 247), anchor="lm"); x += d.textlength(t, font=F_BUBB if b else F_BUB)
-    return im, bh
-def cta():
-    msgs = [[[("если сейчас проживаешь", 0)], [("период одиночества —", 0)]], [[("не проходи его одна", 0)]],
-            [[("пиши ", 0), ("ПРАЙМ", 1)]], [[("вышлю доступ в закрытое", 0)], [("комьюнити поддержки", 0)]]]
-    out = []; y = 470
-    for m in msgs:
-        im, bh = bubble(m, y); out.append(im); y += bh + 22
-    return out
+    blocks = [[[("Если сейчас проживаешь период", 0)], [("одиночества — не проходи одна,", 0)], [("пиши ", 0), ("ПРАЙМ", 1), (",", 0)]],
+              [[("вышлю доступ в закрытое", 0)], [("комьюнити поддержки", 0)]]]
+    y = 258
+    for b in blocks:
+        for l in b:
+            w = sum(d.textlength(t, font=F_ENDB if k else F_END) for t, k in l); x = 540 - w / 2
+            for t, k in l:
+                shadow_text(im, (x, y), t, F_ENDB if k else F_END, sh=(0, 0, 0, 120), off=(0, 2), blur=5, anchor="lm")
+                x += d.textlength(t, font=F_ENDB if k else F_END)
+            y += 70
+        y += 36
+    return [im]
 CTA = cta()
 
 def overlay(t):
@@ -135,9 +131,9 @@ def overlay(t):
     for a, b, s in SUBS:
         if a <= t < b: im.alpha_composite(s)
     for k, c in enumerate(CTA):                         # messages pop in one after another
-        t0 = END + 0.2 + k * 0.45
+        t0 = END + 0.3 + k * 0.45
         if t >= t0:
-            a = min(1.0, (t - t0) / 0.25)
+            a = min(1.0, (t - t0) / 0.4)
             if a < 1: c = c.copy(); c.putalpha(c.getchannel("A").point(lambda v: int(v * a)))
             im.alpha_composite(c)
     return im

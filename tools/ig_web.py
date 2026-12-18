@@ -58,6 +58,21 @@ def login(s, code=None):
     if not user or not pw:
         sys.exit("IG_USER / IG_PASS are not set in this session")
     s.get(BASE + "/")
+    tf = os.path.expanduser("~/.ig_2fa.json")
+    if code and os.path.exists(tf):
+        info = json.load(open(tf))
+        r = s.post(BASE + "/api/v1/web/accounts/login/ajax/two_factor/",
+                   data={"username": user, "verificationCode": code,
+                         "identifier": info.get("two_factor_identifier"), "queryParams": "{}"},
+                   headers={"X-CSRFToken": csrf(s)})
+        j = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+        if j.get("authenticated"):
+            os.remove(tf)
+            save(s)
+            print("login ok (2fa)")
+            return
+        keep = {k: j.get(k) for k in ("status", "message", "error_type")}
+        sys.exit(f"2fa failed: HTTP {r.status_code} {json.dumps(keep, ensure_ascii=False)}")
     data = {"username": user, "enc_password": f"#PWD_INSTAGRAM_BROWSER:0:{int(time.time())}:{pw}",
             "queryParams": "{}", "optIntoOneTap": "false"}
     r = s.post(BASE + "/api/v1/web/accounts/login/ajax/", data=data,
@@ -70,6 +85,7 @@ def login(s, code=None):
         info = j.get("two_factor_info", {})
         if not code:
             json.dump(info, open(os.path.expanduser("~/.ig_2fa.json"), "w"))
+            save(s)
             sys.exit("NEED_2FA_CODE (Instagram sent a code by SMS / app). Re-run with the code as 3rd argument.")
         r = s.post(BASE + "/api/v1/web/accounts/login/ajax/two_factor/",
                    data={"username": user, "verificationCode": code,

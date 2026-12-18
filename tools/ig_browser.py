@@ -59,17 +59,28 @@ def dismiss(page):
 
 
 def logged_in(page):
-    page.goto(BASE + "/", wait_until="domcontentloaded")
-    time.sleep(4)
+    r = page.goto(BASE + "/", wait_until="domcontentloaded")
+    if r is not None and r.status == 429:
+        sys.exit("stopped: Instagram HTTP 429 (too many requests), try later")
+    time.sleep(6)
     dismiss(page)
-    return page.locator('input[name="username"]').count() == 0 and "accounts/login" not in page.url
+    if page.locator('input[name="username"]').count() or "accounts/login" in page.url:
+        return False
+    # a blank or unrendered page is not proof of a login: need the logged-in nav
+    nav = page.locator('svg[aria-label="Home"], svg[aria-label="New post"], a[href="/direct/inbox/"]')
+    if nav.count():
+        return True
+    page.screenshot(path=f"{SHOTS}/unknown_state.png")
+    sys.exit(f"stopped: page did not render (url={page.url}); see {SHOTS}/unknown_state.png")
 
 
 def login(page):
     if logged_in(page):
         print("already logged in")
         return
-    page.goto(BASE + "/accounts/login/", wait_until="domcontentloaded")
+    r = page.goto(BASE + "/accounts/login/", wait_until="domcontentloaded")
+    if r is not None and r.status == 429:
+        sys.exit("stopped: Instagram HTTP 429 (too many requests), try later")
     time.sleep(4)
     dismiss(page)
     page.fill('input[name="username"]', os.environ["IG_USER"])

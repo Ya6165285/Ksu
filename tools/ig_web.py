@@ -141,7 +141,7 @@ def fetch_page(s, max_id):
             nxt = j.get("next_max_id") or (j.get("paging_info") or {}).get("max_id")
             more = j.get("more_available") or (j.get("paging_info") or {}).get("more_available")
             return items, (nxt if more else None)
-        print(f"  {meth} {url.split('instagram.com')[1]} -> HTTP {r.status_code}", file=sys.stderr)
+        print(f"  {meth} endpoint#{[t[1] for t in tries].index(url)} -> HTTP {r.status_code}", file=sys.stderr)
     sys.exit("no listing endpoint worked")
 
 

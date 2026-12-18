@@ -24,6 +24,16 @@ def shortcode_time(code):
 
 
 def login(code=None):
+    web = os.path.expanduser("~/.ig_web.json")
+    if os.path.exists(web):
+        import json
+        sid = json.load(open(web)).get("sessionid")
+        if sid:
+            cl = Client()
+            cl.delay_range = [2, 5]
+            cl.login_by_sessionid(sid)
+            print("logged in with web session")
+            return cl
     user, pw = os.environ.get("IG_USER"), os.environ.get("IG_PASS")
     if not user or not pw:
         sys.exit("IG_USER / IG_PASS are not set in this session")

@@ -63,10 +63,22 @@ def main():
         print(f"{m.taken_at:%Y-%m-%d}  {m.code}  {cap}")
     if mode != "archive":
         return
+    fails = 0
     for i, m in enumerate(old, 1):
-        ok = cl.media_archive(m.id)
+        while True:
+            try:
+                ok = cl.media_archive(m.id)
+                fails = 0
+                break
+            except Exception as e:  # Instagram soft limit / transient error
+                fails += 1
+                wait = [300, 900, 1800][min(fails, 3) - 1]
+                print(f"[{i}/{len(old)}] {m.code} error: {type(e).__name__}: {str(e)[:80]} -> wait {wait}s (fail {fails})", flush=True)
+                if fails > 3 or any(k in str(e).lower() for k in ("challenge", "login_required", "feedback_required")):
+                    sys.exit("stopped: Instagram keeps refusing")
+                time.sleep(wait)
         print(f"[{i}/{len(old)}] {m.code} archived={ok}", flush=True)
-        time.sleep(random.uniform(20, 40))
+        time.sleep(random.uniform(30, 60))
 
 
 if __name__ == "__main__":

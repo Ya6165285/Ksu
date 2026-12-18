@@ -7,7 +7,7 @@ SOC = sys.argv[1]; OUT = sys.argv[2]
 SRC = os.path.join(SOC, "src"); WK = os.path.join(SOC, "work"); os.makedirs(WK, exist_ok=True)
 W, H, FPS = 1080, 1920, 30
 PINK = (242, 90, 170)
-END = 20.0; TOT = 24.6                                  # reference length + CTA tail
+END = 20.0; TOT = 24.2                                  # reference length + CTA tail
 
 def font(name, size, var=None):
     path = subprocess.run(["fc-match", "-f", "%{file}", name], capture_output=True, text=True).stdout
@@ -28,8 +28,8 @@ F_CTA2 = font("Montserrat", 44, "SemiBold")
 # ---- shots: (start, end in output, src start, zoom, focus x, focus y) ----
 SHOTS = [(0.0, 1.0, 0.0, 1.8, 0.50, 0.58), (1.0, 4.0, 0.4, 1.0, 0.5, 0.5), (4.0, 9.0, 4.0, 1.35, 0.56, 0.33),
          (9.0, 13.0, 21.45, 1.0, 0.5, 0.5), (13.0, 16.5, 34.85, 1.3, 0.50, 0.40), (16.5, 20.0, 30.1, 1.0, 0.5, 0.5),
-         (20.0, TOT, 25.0, 1.0, 0.5, 0.5)]
-SRCMAX = {1: 2.15, 3: 2.85, 5: 2.38}                   # shots cut in the source: slow down a little
+         (20.0, TOT, 38.35, 1.0, 0.5, 0.5)]
+SRCMAX = {1: 2.15, 3: 2.85, 5: 2.38, 6: 2.95}                   # shots cut in the source: slow down a little
 FADES = {2: ",fade=t=out:st=4.85:d=0.15", 3: ",fade=t=in:st=0.15:d=0.65"}   # dip to black into «2026»                                       # bed+phone part is shorter: play it a bit slower
 
 lst = os.path.join(WK, "list.txt")
@@ -85,7 +85,7 @@ def field(text, cursor):                               # Telegram input bar with
 
 def sub(lines):
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    for k, l in enumerate(lines): shadow_text(im, (540, 1388 + k * 58), l, F_SUB, sh=(0, 0, 0, 210), off=(2, 3), blur=3)
+    for k, l in enumerate(lines): shadow_text(im, (540, 300 + k * 58), l, F_SUB, sh=(0, 0, 0, 210), off=(2, 3), blur=3)
     return im
 SUBS = [(4.0, 6.35, sub(["- жаль что не", "получилось..."])), (6.45, 8.7, sub(["-ну в следующий раз точно", "всё получится"])),
         (13.4, 15.05, sub(["-в п*зду, не хочу", "знакомиться"]))]

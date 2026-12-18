@@ -63,22 +63,24 @@ def main():
         print(f"{m.taken_at:%Y-%m-%d}  {m.code}  {cap}")
     if mode != "archive":
         return
-    fails = 0
+    skipped, streak = [], 0
     for i, m in enumerate(old, 1):
-        while True:
-            try:
-                ok = cl.media_archive(m.id)
-                fails = 0
-                break
-            except Exception as e:  # Instagram soft limit / transient error
-                fails += 1
-                wait = [300, 900, 1800][min(fails, 3) - 1]
-                print(f"[{i}/{len(old)}] {m.code} error: {type(e).__name__}: {str(e)[:80]} -> wait {wait}s (fail {fails})", flush=True)
-                if fails > 3 or any(k in str(e).lower() for k in ("challenge", "login_required", "feedback_required")):
-                    sys.exit("stopped: Instagram keeps refusing")
-                time.sleep(wait)
-        print(f"[{i}/{len(old)}] {m.code} archived={ok}", flush=True)
+        try:
+            ok = cl.media_archive(m.id)
+            streak = 0
+            print(f"[{i}/{len(old)}] {m.code} archived={ok}", flush=True)
+        except Exception as e:  # this reel can't be archived, or a soft limit
+            msg = str(e).lower()
+            if any(k in msg for k in ("challenge", "login_required", "feedback_required", "please wait")):
+                sys.exit(f"stopped: Instagram limit/check: {str(e)[:120]}")
+            streak += 1
+            skipped.append(m.code)
+            print(f"[{i}/{len(old)}] {m.code} SKIPPED: {type(e).__name__}: {str(e)[:80]}", flush=True)
+            if streak >= 5:
+                sys.exit("stopped: Instagram keeps refusing (5 in a row); skipped: " + " ".join(skipped))
+            time.sleep(300)
         time.sleep(random.uniform(60, 120))
+    print("done; skipped: " + (" ".join(skipped) or "none"), flush=True)
 
 
 if __name__ == "__main__":

@@ -63,6 +63,10 @@ def main():
         print(f"{m.taken_at:%Y-%m-%d}  {m.code}  {cap}")
     if mode != "archive":
         return
+    skip_file = os.path.expanduser("~/.ig_skipped.txt")
+    done_skips = set(open(skip_file).read().split()) if os.path.exists(skip_file) else set()
+    old = [m for m in old if m.code not in done_skips]
+    print(f"to archive now: {len(old)} (previously skipped, not retried: {len(done_skips)})", flush=True)
     skipped, streak = [], 0
     for i, m in enumerate(old, 1):
         try:
@@ -75,6 +79,7 @@ def main():
                 sys.exit(f"stopped: Instagram limit/check: {str(e)[:120]}")
             streak += 1
             skipped.append(m.code)
+            open(skip_file, "a").write(m.code + "\n")
             print(f"[{i}/{len(old)}] {m.code} SKIPPED: {type(e).__name__}: {str(e)[:80]}", flush=True)
             if streak >= 5:
                 sys.exit("stopped: Instagram keeps refusing (5 in a row); skipped: " + " ".join(skipped))

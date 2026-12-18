@@ -59,6 +59,21 @@ def login(s, code=None):
         sys.exit("IG_USER / IG_PASS are not set in this session")
     s.get(BASE + "/")
     tf = os.path.expanduser("~/.ig_2fa.json")
+    if code == "sms" and os.path.exists(tf):
+        info = json.load(open(tf))
+        r = s.post(BASE + "/api/v1/web/accounts/send_two_factor_login_sms/",
+                   data={"username": user, "identifier": info.get("two_factor_identifier")},
+                   headers={"X-CSRFToken": csrf(s)})
+        try:
+            j = r.json()
+        except ValueError:
+            j = {}
+        new_id = (j.get("two_factor_info") or {}).get("two_factor_identifier")
+        if new_id:
+            info["two_factor_identifier"] = new_id
+            json.dump(info, open(tf, "w"))
+        save(s)
+        sys.exit(f"sms requested: HTTP {r.status_code} status={j.get('status')} message={j.get('message')}")
     if code and os.path.exists(tf):
         info = json.load(open(tf))
         r = s.post(BASE + "/api/v1/web/accounts/login/ajax/two_factor/",

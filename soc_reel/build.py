@@ -98,19 +98,26 @@ def typed(t):                                          # how much of the message
     k = len(MSG) - int((t - 12.35) / 0.62 * len(MSG)); return MSG[:max(0, k)]
 fcache = {}
 
-def cta():
+F_BUB = font("Inter:style=Medium", 42); F_BUBB = font("Inter:style=Bold", 42)
+
+def bubble(lines, y):                                  # chat-style plaque over the video, like her earlier reel
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    rows = [("ЕСЛИ СЕЙЧАС ПРОЖИВАЕШЬ", F_CTA, None), ("ПЕРИОД ОДИНОЧЕСТВА —", F_CTA, None), ("НЕ ПРОХОДИ ЕГО ОДНА", F_CTA, None)]
-    y = 640
-    for t, f, _ in rows: shadow_text(im, (540, y), t, f, sh=(0, 0, 0, 160), off=(0, 5), blur=8); y += 78
-    y += 70
-    w1 = d.textlength("НАПИШИ ", font=F_CTA); w2 = d.textlength("«ПРАЙМ»", font=F_CTA); x0 = 540 - (w1 + w2) / 2
-    shadow_text(im, (x0, y), "НАПИШИ ", F_CTA, sh=(0, 0, 0, 160), off=(0, 5), blur=8, anchor="lm")
-    shadow_text(im, (x0 + w1, y), "«ПРАЙМ»", F_CTA, fill=PINK, sh=(0, 0, 0, 160), off=(0, 5), blur=8, anchor="lm")
-    y += 100
-    for t in ("и я вышлю доступ в закрытое", "комьюнити поддержки"):
-        shadow_text(im, (540, y), t, F_CTA2, sh=(0, 0, 0, 170), off=(0, 4), blur=6); y += 60
-    return im
+    def w(parts): return sum(d.textlength(t, font=F_BUBB if b else F_BUB) for t, b in parts)
+    bw = max(w(l) for l in lines) + 76; bh = len(lines) * 54 + 40
+    x0 = 540 - bw / 2
+    d.rounded_rectangle((x0, y, x0 + bw, y + bh), 36, fill=(26, 26, 30, 175))
+    for k, l in enumerate(lines):
+        x = 540 - w(l) / 2; yy = y + 20 + 27 + k * 54
+        for t, b in l:
+            d.text((x, yy), t, font=F_BUBB if b else F_BUB, fill=PINK if b else (245, 245, 247), anchor="lm"); x += d.textlength(t, font=F_BUBB if b else F_BUB)
+    return im, bh
+def cta():
+    msgs = [[[("если сейчас проживаешь", 0)], [("период одиночества —", 0)]], [[("не проходи его одна", 0)]],
+            [[("пиши ", 0), ("ПРАЙМ", 1)]], [[("вышлю доступ в закрытое", 0)], [("комьюнити поддержки", 0)]]]
+    out = []; y = 470
+    for m in msgs:
+        im, bh = bubble(m, y); out.append(im); y += bh + 22
+    return out
 CTA = cta()
 
 def overlay(t):
@@ -127,10 +134,12 @@ def overlay(t):
             im.alpha_composite(fcache[key])
     for a, b, s in SUBS:
         if a <= t < b: im.alpha_composite(s)
-    if t >= END + 0.2:
-        a = min(1.0, (t - END - 0.2) / 0.4); c = CTA.copy()
-        if a < 1: c.putalpha(c.getchannel("A").point(lambda v: int(v * a)))
-        im.alpha_composite(c)
+    for k, c in enumerate(CTA):                         # messages pop in one after another
+        t0 = END + 0.2 + k * 0.45
+        if t >= t0:
+            a = min(1.0, (t - t0) / 0.25)
+            if a < 1: c = c.copy(); c.putalpha(c.getchannel("A").point(lambda v: int(v * a)))
+            im.alpha_composite(c)
     return im
 
 # black dip into 2026 and darkened CTA tail are done in ffmpeg; overlay frames piped as raw RGBA
@@ -139,7 +148,7 @@ music = os.path.join(WK, "music.wav")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(SRC, "ref.mp4"), "-filter_complex",
                 f"[0:a]atrim=0:{END + 0.25},asetpts=PTS-STARTPTS[a];[0:a]atrim=9.0:{9.0 + TOT - END + 0.6},asetpts=PTS-STARTPTS[b];"
                 f"[a][b]acrossfade=d=0.25,atrim=0:{TOT},afade=t=out:st={TOT - 1.6}:d=1.6[o]", "-map", "[o]", "-ar", "48000", music], check=True)
-fc = (f"[0:v]drawbox=x=0:y=0:w={W}:h={H}:color=black@0.38:t=fill:enable='gte(t,{END + 0.1})'[bg];"
+fc = (f"[0:v]null[bg];"
       f"[1:v]format=rgba[ov];[bg][ov]overlay=0:0:format=auto,format=yuv420p,fade=t=out:st={TOT - 0.4}:d=0.4[v]")
 p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-i", base, "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                       "-i", music, "-filter_complex", fc, "-map", "[v]", "-map", "2:a", "-t", f"{TOT:.3f}",

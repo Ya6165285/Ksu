@@ -119,19 +119,45 @@ def my_id(s):
     return s.cookies.get("ds_user_id")
 
 
+def fetch_page(s, max_id):
+    user = os.environ.get("IG_USER")
+    uid = my_id(s)
+    tries = [
+        ("GET", f"{BASE}/api/v1/feed/user/{user}/username/", {"count": 12}),
+        ("POST", f"{BASE}/api/v1/clips/user/", {"target_user_id": uid, "page_size": 12, "include_feed_video": "true"}),
+        ("GET", f"https://i.instagram.com/api/v1/feed/user/{uid}/", {"count": 33}),
+    ]
+    for meth, url, params in tries:
+        if max_id:
+            params = dict(params, max_id=max_id)
+        if meth == "GET":
+            r = s.get(url, params=params)
+        else:
+            r = s.post(url, data=params, headers={"X-CSRFToken": csrf(s)})
+        if r.ok and r.headers.get("content-type", "").startswith("application/json"):
+            j = r.json()
+            items = j.get("items") or []
+            items = [it.get("media", it) for it in items]
+            nxt = j.get("next_max_id") or (j.get("paging_info") or {}).get("max_id")
+            more = j.get("more_available") or (j.get("paging_info") or {}).get("more_available")
+            return items, (nxt if more else None)
+        print(f"  {meth} {url.split('instagram.com')[1]} -> HTTP {r.status_code}", file=sys.stderr)
+    sys.exit("no listing endpoint worked")
+
+
 def reels_before(s, cutoff):
-    uid, max_id, out, total = my_id(s), "", [], 0
+    max_id, out, total, seen = "", [], 0, set()
     while True:
-        r = s.get(f"{BASE}/api/v1/feed/user/{uid}/", params={"count": 33, **({"max_id": max_id} if max_id else {})})
-        r.raise_for_status()
-        j = r.json()
-        for it in j.get("items", []):
+        items, max_id = fetch_page(s, max_id)
+        for it in items:
+            if it.get("pk") in seen:
+                continue
+            seen.add(it.get("pk"))
             total += 1
             if it.get("product_type") == "clips" and it.get("taken_at", 0) < cutoff:
                 out.append(it)
-        if not j.get("more_available"):
+        if not max_id:
             break
-        max_id = j.get("next_max_id")
         time.sleep(random.uniform(2, 4))
     return total, sorted(out, key=lambda x: x["taken_at"])
 

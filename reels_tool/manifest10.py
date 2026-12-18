@@ -50,12 +50,13 @@ shade = Image.new("L", (W, H), 0); ImageDraw.Draw(shade).ellipse((170, 1230, 910
 shade = shade.filter(ImageFilter.GaussianBlur(70))
 SH = Image.new("RGBA", (W, H), (20, 12, 16, 0)); SH.putalpha(shade); SH.alpha_composite(TX); TX = SH
 
-TOP = text_block([(140, "Вступай в челлендж", ImageFont.truetype(F + "Inter-Medium.otf", 56), "white"),
-                  (225, "«МОЯ ПРАЙМ-ЭРА»", ImageFont.truetype(f"{SP}/fonts/PlayfairDisplay.ttf", 80), GOLD),
-                  (308, "Задания и практики, чтобы стать", ImageFont.truetype(F + "Inter-Light.otf", 44), "white"),
-                  (360, "женщиной своей мечты.", ImageFont.truetype(F + "Inter-Light.otf", 44), "white"),
-                  (432, "Пиши «ПРАЙМ» — скину доступ", ImageFont.truetype(F + "Inter-Medium.otf", 50), GOLD)])
-sh2 = Image.new("L", (W, H), 0); ImageDraw.Draw(sh2).ellipse((60, 60, 1020, 510), fill=160); sh2 = sh2.filter(ImageFilter.GaussianBlur(60))
+TOP = text_block([(110, "Вступай в челлендж", ImageFont.truetype(F + "Inter-Medium.otf", 56), "white"),
+                  (194, "«МОЯ ПРАЙМ-ЭРА»", ImageFont.truetype(f"{SP}/fonts/PlayfairDisplay.ttf", 80), GOLD),
+                  (268, "в моём клубе", ImageFont.truetype(F + "Inter-Medium.otf", 50), "white"),
+                  (336, "Задания и практики, чтобы стать", ImageFont.truetype(F + "Inter-Light.otf", 44), "white"),
+                  (388, "женщиной своей мечты.", ImageFont.truetype(F + "Inter-Light.otf", 44), "white"),
+                  (458, "Пиши «ПРАЙМ» — скину доступ", ImageFont.truetype(F + "Inter-Medium.otf", 50), GOLD)])
+sh2 = Image.new("L", (W, H), 0); ImageDraw.Draw(sh2).ellipse((50, 20, 1030, 540), fill=160); sh2 = sh2.filter(ImageFilter.GaussianBlur(60))
 S2 = Image.new("RGBA", (W, H), (20, 12, 16, 0)); S2.putalpha(sh2); S2.alpha_composite(TOP); TOP = S2
 # club ending
 clubsrc = Image.open(f"{SP}/r3/in/3307.bin").convert("RGB"); cw = 560

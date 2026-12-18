@@ -95,8 +95,10 @@ for n in range(N):
         x = TX.copy() if ta >= 1 else TX.copy()
         if ta < 1: x.putalpha(x.split()[3].point(lambda v: int(v * ta)))
         c.alpha_composite(x)
+    tc = min(1, max(0, (t - 6.4) / 0.5))
+    if tc > 0:
         y = TOP.copy()
-        if ta < 1: y.putalpha(y.split()[3].point(lambda v: int(v * ta)))
+        if tc < 1: y.putalpha(y.split()[3].point(lambda v: int(v * tc)))
         c.alpha_composite(y)
     if TAIL > 0 and t > END - 0.1:
         p = (t - END + 0.1) / 0.5

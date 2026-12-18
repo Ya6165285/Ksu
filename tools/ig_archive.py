@@ -78,7 +78,7 @@ def main():
                     sys.exit("stopped: Instagram keeps refusing")
                 time.sleep(wait)
         print(f"[{i}/{len(old)}] {m.code} archived={ok}", flush=True)
-        time.sleep(random.uniform(30, 60))
+        time.sleep(random.uniform(60, 120))
 
 
 if __name__ == "__main__":

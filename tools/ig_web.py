@@ -57,9 +57,7 @@ def login(s, code=None):
     user, pw = os.environ.get("IG_USER"), os.environ.get("IG_PASS")
     if not user or not pw:
         sys.exit("IG_USER / IG_PASS are not set in this session")
-    s.get(BASE + "/accounts/login/")
-    if not csrf(s):
-        s.get(BASE + "/api/v1/web/data/shared_data/")
+    s.get(BASE + "/")
     data = {"username": user, "enc_password": f"#PWD_INSTAGRAM_BROWSER:0:{int(time.time())}:{pw}",
             "queryParams": "{}", "optIntoOneTap": "false"}
     r = s.post(BASE + "/api/v1/web/accounts/login/ajax/", data=data,

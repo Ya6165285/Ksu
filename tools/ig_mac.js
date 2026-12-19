@@ -83,12 +83,39 @@ function timeOf(code) {
   return (ms + 1314220021721) / 1000;
 }
 
-function archive(code) {
-  var pk = pkOf(code);
-  var r = req('POST', 'https://i.instagram.com/api/v1/media/' + pk + '_' + UID + '/only_me/',
-              'media_id=' + pk + '_' + UID + '&_uid=' + UID + '&_uuid=' + UID);
+var DEV = 'android-' + (Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10)).slice(0, 16);
+function uuid() {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+    var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+  });
+}
+var UUID = uuid();
+
+function archiveOnce(code, variant) {
+  var pk = pkOf(code), mid = pk + '_' + UID, body;
+  if (variant === 1) {
+    var data = {media_id: mid, _uid: UID, _uuid: UUID, device_id: DEV};
+    body = 'signed_body=SIGNATURE.' + encodeURIComponent(JSON.stringify(data));
+  } else {
+    body = 'media_id=' + mid + '&_uid=' + UID + '&_uuid=' + UUID;
+  }
+  var url = 'https://i.instagram.com/api/v1/media/' + (variant === 3 ? pk : mid) + '/only_me/';
+  var r = req('POST', url, body);
   var ok = r.status === 200 && r.text.indexOf('"status":"ok"') >= 0;
   return {ok: ok, status: r.status, text: r.text.slice(0, 160)};
+}
+
+var GOOD = 0;
+function archive(code) {
+  if (GOOD) return archiveOnce(code, GOOD);
+  var last;
+  for (var v = 1; v <= 3; v++) {
+    last = archiveOnce(code, v);
+    console.log('вариант ' + v + ': ' + last.status + ' ' + last.text);
+    if (last.ok) { GOOD = v; return last; }
+    delay(3);
+  }
+  return last;
 }
 
 function listOld(cutoff) {
@@ -113,6 +140,7 @@ function listOld(cutoff) {
 function run(argv) {
   if (!SID) return 'НЕТ COOKIE В БУФЕРЕ. Сначала Copy value на синем тексте cookie, потом Enter.';
   var mode = argv[0], code = argv[1];
+  if (argv[2]) GOOD = Number(argv[2]);
   if (mode === 'test') {
     var a = archive(code);
     return 'РЕЗУЛЬТАТ ' + (a.ok ? 'OK' : 'ОШИБКА') + ' ' + a.status + ' ' + a.text;

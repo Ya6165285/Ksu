@@ -9,7 +9,7 @@ var UA = 'Instagram 449.0.0.52.84 Android (34/14; 480dpi; 1344x2992; Google/goog
 
 function env(k) {
   var v = $.NSProcessInfo.processInfo.environment.objectForKey(k);
-  return v.isNil() ? '' : v.js;
+  return (!v || v.isNil()) ? '' : v.js;
 }
 
 var RAW = env('IG_SID').trim();
@@ -19,14 +19,21 @@ if (m) SID = m[1];
 var UID = decodeURIComponent(SID).split(':')[0];
 
 function b64(s) {
-  return $(s).dataUsingEncoding($.NSUTF8StringEncoding).base64EncodedStringWithOptions(0).js;
+  var t = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', o = '', i = 0;
+  while (i < s.length) {
+    var a = s.charCodeAt(i++), b = s.charCodeAt(i++), c = s.charCodeAt(i++);
+    var n = (a << 16) | ((b || 0) << 8) | (c || 0);
+    o += t[(n >> 18) & 63] + t[(n >> 12) & 63] + (isNaN(b) ? '=' : t[(n >> 6) & 63]) + (isNaN(c) ? '=' : t[n & 63]);
+  }
+  return o;
 }
 
+var APP = Application.currentApplication();
+APP.includeStandardAdditions = true;
+
+function q(x) { return "'" + String(x).replace(/'/g, "'\\''") + "'"; }
+
 function req(method, url, body) {
-  var r = $.NSMutableURLRequest.requestWithURL($.NSURL.URLWithString(url));
-  r.HTTPMethod = method;
-  r.HTTPShouldHandleCookies = false;
-  r.timeoutInterval = 60;
   var h = {
     'User-Agent': UA,
     'X-IG-App-ID': '567067343352427',
@@ -35,14 +42,15 @@ function req(method, url, body) {
     'Authorization': 'Bearer IGT:2:' + b64(JSON.stringify({ds_user_id: UID, sessionid: decodeURIComponent(SID)})),
     'IG-U-DS-USER-ID': UID
   };
-  if (body) h['Content-Type'] = 'application/x-www-form-urlencoded; charset=UTF-8';
-  for (var k in h) r.setValueForHTTPHeaderField(h[k], k);
-  if (body) r.HTTPBody = $(body).dataUsingEncoding($.NSUTF8StringEncoding);
-  var resp = Ref(), err = Ref();
-  var data = $.NSURLConnection.sendSynchronousRequestReturningResponseError(r, resp, err);
-  var status = (resp[0] && !resp[0].isNil()) ? resp[0].statusCode : 0;
-  var text = (data && !data.isNil()) ? $.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding).js : '';
-  return {status: status, text: text || ''};
+  var cmd = 'curl -s -m 60 -X ' + method;
+  for (var k in h) cmd += ' -H ' + q(k + ': ' + h[k]);
+  if (body) cmd += ' -H ' + q('Content-Type: application/x-www-form-urlencoded; charset=UTF-8') + ' --data-raw ' + q(body);
+  cmd += " -w '\\n__STATUS__%{http_code}' " + q(url) + ' || true';
+  var out = APP.doShellScript(cmd, {alteringLineEndings: false});
+  var i = out.lastIndexOf('__STATUS__');
+  var status = i >= 0 ? Number(out.slice(i + 10)) : 0;
+  var text = i >= 0 ? out.slice(0, i).replace(/\n$/, '') : out;
+  return {status: status, text: text};
 }
 
 function pkOf(code) {

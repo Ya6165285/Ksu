@@ -194,6 +194,7 @@ function login() {
 
 function csv(x) { return '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"'; }
 function pad(n) { return ('000' + n).slice(-3); }
+var SAVEDOK = [];
 function backup(ref) {
   var dir = HOME + '/Desktop/Reels_do_1_marta';
   APP.doShellScript('mkdir -p ' + q(dir));
@@ -210,7 +211,8 @@ function backup(ref) {
       var st = APP.doShellScript('curl -sS -L -m 300 -o ' + q(dir + '/' + name) + " -w '%{http_code}' " + q(url) + ' 2>&1 || true');
       ok = /200$/.test(st);
     }
-    if (ok) got++; else { bad.push(it.code); name = 'НЕ СКАЧАЛОСЬ'; }
+    if (ok && Number(APP.doShellScript('stat -f %z ' + q(dir + '/' + name) + ' 2>/dev/null || echo 0')) < 10000) ok = false;
+    if (ok) { got++; SAVEDOK.push(it.code); } else { bad.push(it.code); name = 'НЕ СКАЧАЛОСЬ'; }
     lines.push([i + 1, d, 'https://www.instagram.com/reel/' + it.code + '/', it.play_count || it.ig_play_count || '',
                 it.like_count || '', it.comment_count || '', (it.caption && it.caption.text) || '', name].map(csv).join(','));
     console.log('[' + (i + 1) + '/' + items.length + '] ' + it.code + ' ' + (ok ? 'скачан' : 'НЕ скачан'));
@@ -222,7 +224,33 @@ function backup(ref) {
   return 'ГОТОВО. Скачано ' + got + ' из ' + items.length + (bad.length ? '. Не скачались: ' + bad.join(' ') : '') + '. Папка на Рабочем столе: Reels_do_1_marta';
 }
 
+function del(code) {
+  var pk = pkOf(code), mid = pk + '_' + UID;
+  var r = req('POST', 'https://i.instagram.com/api/v1/media/' + mid + '/delete/?media_type=VIDEO',
+              'media_id=' + mid + '&_uid=' + UID + '&_uuid=' + UUID + '&igtv_feed_preview=false');
+  var ok = r.status === 200 && r.text.indexOf('"status":"ok"') >= 0;
+  return {ok: ok, status: r.status, text: r.text.slice(0, 160)};
+}
+function delAll() {
+  var done = 0, fails = 0;
+  for (var i = 0; i < SAVEDOK.length; i++) {
+    var a = del(SAVEDOK[i]);
+    if (a.ok) { done++; fails = 0; } else fails++;
+    console.log('удаление [' + (i + 1) + '/' + SAVEDOK.length + '] ' + SAVEDOK[i] + ' ' + (a.ok ? 'удалён' : 'ошибка ' + a.status + ' ' + a.text));
+    if (a.text.indexOf('challenge') >= 0 || a.text.indexOf('login_required') >= 0) return 'СТОП удаления: Instagram просит вход. Удалено: ' + done;
+    if (fails >= 5) return 'СТОП удаления: 5 ошибок подряд. Удалено: ' + done;
+    delay(fails ? 120 : 20 + Math.random() * 20);
+  }
+  return 'Удалено: ' + done + ' из ' + SAVEDOK.length;
+}
+
 function run(argv) {
+  if (argv[0] === 'all') {
+    if (!SID) return 'НЕТ ВХОДА/COOKIE В БУФЕРЕ.';
+    console.log(backup(argv[1]));
+    console.log('--- Скачивание закончено, начинаю удалять только скачанные ---');
+    return delAll();
+  }
   if (argv[0] === 'backup') { if (!SID) return 'НЕТ ВХОДА/COOKIE В БУФЕРЕ.'; return backup(argv[1]); }
   if (argv[0] === 'login') return login();
   if (!SID) return 'НЕТ ВХОДА/COOKIE В БУФЕРЕ. Сначала Copy value на синем тексте cookie, потом Enter.';

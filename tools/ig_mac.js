@@ -12,12 +12,32 @@ function env(k) {
   return (!v || v.isNil()) ? '' : v.js;
 }
 
+var HOME = env('HOME');
+function readFile(f) { try { return APPX.read(Path(f)).trim(); } catch (e) { return ''; } }
+var APPX = Application.currentApplication(); APPX.includeStandardAdditions = true;
+var SAVED = readFile(HOME + '/.ig_app_auth'); // "Bearer IGT:2:..." from app login
 var RAW = env('IG_SID').trim();
 var SID = RAW;
 var m = RAW.match(/(?:^|;\s*)sessionid=([^;\s]+)/);
 if (m) SID = m[1];
 var UID = decodeURIComponent(SID).split(':')[0];
 if (!/^\d+$/.test(UID)) SID = '';
+if (SAVED) {
+  try {
+    var J = JSON.parse(decodeURIComponent(escape(String.fromCharCode.apply(null, b64d(SAVED.replace(/^Bearer IGT:2:/, ''))))));
+    SID = encodeURIComponent(J.sessionid); UID = String(J.ds_user_id);
+  } catch (e) { SAVED = ''; }
+}
+
+function b64d(s) {
+  var t = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', o = [], buf = 0, bits = 0;
+  s = s.replace(/[^A-Za-z0-9+/]/g, '');
+  for (var i = 0; i < s.length; i++) {
+    buf = (buf << 6) | t.indexOf(s[i]); bits += 6;
+    if (bits >= 8) { bits -= 8; o.push((buf >> bits) & 255); }
+  }
+  return o;
+}
 
 function b64(s) {
   var t = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', o = '', i = 0;
@@ -29,21 +49,33 @@ function b64(s) {
   return o;
 }
 
+var DEV = 'android-' + (Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10)).slice(0, 16);
+function uuid() {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+    var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+  });
+}
+var UUID = uuid();
+
 var APP = Application.currentApplication();
 APP.includeStandardAdditions = true;
 
 function q(x) { return "'" + String(x).replace(/'/g, "'\\''") + "'"; }
 
-function req(method, url, body) {
+function req(method, url, body, noAuth) {
   var h = {
     'User-Agent': UA,
     'X-IG-App-ID': '567067343352427',
     'Accept-Language': 'ru-RU',
     'Cookie': 'sessionid=' + SID + '; ds_user_id=' + UID,
-    'Authorization': 'Bearer IGT:2:' + b64(JSON.stringify({ds_user_id: UID, sessionid: decodeURIComponent(SID)})),
+    'Authorization': SAVED || ('Bearer IGT:2:' + b64(JSON.stringify({ds_user_id: UID, sessionid: decodeURIComponent(SID)}))),
+    'X-IG-Device-ID': UUID,
+    'X-IG-Android-ID': DEV,
     'IG-U-DS-USER-ID': UID
   };
   var cmd = 'curl -sS -m 60 -X ' + method;
+  if (noAuth) { delete h['Cookie']; delete h['Authorization']; delete h['IG-U-DS-USER-ID']; }
+  cmd += ' -D /tmp/ig_hdr.txt';
   for (var k in h) cmd += ' -H ' + q(k + ': ' + h[k]);
   if (body) cmd += ' -H ' + q('Content-Type: application/x-www-form-urlencoded; charset=UTF-8') + ' --data-raw ' + q(body);
   cmd += " -w '\\n__STATUS__%{http_code}' " + q(url) + ' 2>&1 || true';
@@ -83,13 +115,6 @@ function timeOf(code) {
   return (ms + 1314220021721) / 1000;
 }
 
-var DEV = 'android-' + (Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10)).slice(0, 16);
-function uuid() {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-    var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16);
-  });
-}
-var UUID = uuid();
 
 function archiveOnce(code, variant) {
   var pk = pkOf(code), mid = pk + '_' + UID, body;
@@ -137,8 +162,38 @@ function listOld(cutoff) {
   return out.reverse(); // oldest first
 }
 
+function signed(o) { return 'signed_body=SIGNATURE.' + encodeURIComponent(JSON.stringify(o)); }
+function ask(text, hidden) {
+  return APP.displayDialog(text, {defaultAnswer: '', hiddenAnswer: !!hidden, buttons: ['OK'], defaultButton: 'OK'}).textReturned;
+}
+function saveAuth() {
+  var hdr = APP.doShellScript('cat /tmp/ig_hdr.txt || true');
+  var m2 = hdr.match(/ig-set-authorization: *(Bearer IGT:2:[A-Za-z0-9+/=]+)/i);
+  if (!m2) return false;
+  APP.doShellScript('umask 077; printf %s ' + q(m2[1]) + ' > ' + q(HOME + '/.ig_app_auth'));
+  return true;
+}
+function login() {
+  var user = ask('Логин Instagram', false), pass = ask('Пароль Instagram', true);
+  var base = {phone_id: UUID, guid: UUID, device_id: DEV, adid: uuid(), google_tokens: '[]', login_attempt_count: '0',
+              jazoest: '22' + Math.floor(Math.random() * 900 + 100), country_codes: '[{"country_code":"7","source":["default"]}]'};
+  var d = JSON.parse(JSON.stringify(base));
+  d.username = user; d.enc_password = '#PWD_INSTAGRAM:0:' + Math.floor(Date.now() / 1000) + ':' + pass;
+  var r = req('POST', 'https://i.instagram.com/api/v1/accounts/login/', signed(d), true);
+  if (r.text.indexOf('two_factor_required') >= 0) {
+    var tf = JSON.parse(r.text).two_factor_info || {};
+    var code = ask('Код из SMS (или из приложения-аутентификатора)', false);
+    var d2 = {verification_code: code.replace(/\s/g, ''), two_factor_identifier: tf.two_factor_identifier, username: user,
+              device_id: DEV, guid: UUID, trust_this_device: '1', verification_method: tf.totp_two_factor_on ? '3' : '1'};
+    r = req('POST', 'https://i.instagram.com/api/v1/accounts/two_factor_login/', signed(d2), true);
+  }
+  if (r.status === 200 && saveAuth()) return 'ВХОД OK. Теперь можно архивировать.';
+  return 'ВХОД ОШИБКА ' + r.status + ' ' + r.text.slice(0, 300);
+}
+
 function run(argv) {
-  if (!SID) return 'НЕТ COOKIE В БУФЕРЕ. Сначала Copy value на синем тексте cookie, потом Enter.';
+  if (argv[0] === 'login') return login();
+  if (!SID) return 'НЕТ ВХОДА/COOKIE В БУФЕРЕ. Сначала Copy value на синем тексте cookie, потом Enter.';
   var mode = argv[0], code = argv[1];
   if (argv[2]) GOOD = Number(argv[2]);
   if (mode === 'test') {

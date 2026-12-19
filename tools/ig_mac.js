@@ -42,10 +42,10 @@ function req(method, url, body) {
     'Authorization': 'Bearer IGT:2:' + b64(JSON.stringify({ds_user_id: UID, sessionid: decodeURIComponent(SID)})),
     'IG-U-DS-USER-ID': UID
   };
-  var cmd = 'curl -s -m 60 -X ' + method;
+  var cmd = 'curl -sS -m 60 -X ' + method;
   for (var k in h) cmd += ' -H ' + q(k + ': ' + h[k]);
   if (body) cmd += ' -H ' + q('Content-Type: application/x-www-form-urlencoded; charset=UTF-8') + ' --data-raw ' + q(body);
-  cmd += " -w '\\n__STATUS__%{http_code}' " + q(url) + ' || true';
+  cmd += " -w '\\n__STATUS__%{http_code}' " + q(url) + ' 2>&1 || true';
   var out = APP.doShellScript(cmd, {alteringLineEndings: false});
   var i = out.lastIndexOf('__STATUS__');
   var status = i >= 0 ? Number(out.slice(i + 10)) : 0;

@@ -26,10 +26,10 @@ F_CTA = font("Montserrat", 60, "ExtraBold")
 F_CTA2 = font("Montserrat", 44, "SemiBold")
 
 # ---- shots: (start, end in output, src start, zoom, focus x, focus y) ----
-SHOTS = [(0.0, 1.0, 0.0, 1.8, 0.50, 0.58), (1.0, 4.0, 0.4, 1.0, 0.5, 0.5), (4.0, 9.0, 4.0, 1.35, 0.56, 0.33),
+SHOTS = [(0.0, 1.0, 9.9, 1.5, 0.45, 0.50), (1.0, 4.0, 12.2, 1.0, 0.5, 0.5), (4.0, 9.0, 15.5, 1.35, 0.56, 0.33),
          (9.0, 13.0, 21.45, 1.0, 0.5, 0.5), (13.0, 16.5, 34.85, 1.3, 0.50, 0.40), (16.5, 20.0, 30.1, 1.0, 0.5, 0.5),
          (20.0, 22.4, 38.35, 1.0, 0.5, 0.5), (22.4, TOT, 32.5, 1.0, 0.5, 0.5)]   # tight red shot, then the darkest floor one
-SRCMAX = {1: 2.15, 3: 2.85, 5: 2.38, 7: 2.3}                   # shots cut in the source: slow down a little
+SRCMAX = {3: 2.85, 5: 2.38, 7: 2.3}                   # shots cut in the source: slow down a little
 FADES = {2: ",fade=t=out:st=4.85:d=0.15", 3: ",fade=t=in:st=0.15:d=0.65"}   # dip to black into «2026»                                       # bed+phone part is shorter: play it a bit slower
 
 lst = os.path.join(WK, "list.txt")

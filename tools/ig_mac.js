@@ -12,7 +12,10 @@ function env(k) {
   return v.isNil() ? '' : v.js;
 }
 
-var SID = env('IG_SID').trim();
+var RAW = env('IG_SID').trim();
+var SID = RAW;
+var m = RAW.match(/(?:^|;\s*)sessionid=([^;]+)/);
+if (m) SID = m[1];
 var UID = decodeURIComponent(SID).split(':')[0];
 
 function b64(s) {

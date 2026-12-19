@@ -7,7 +7,7 @@ SOC = sys.argv[1]; OUT = sys.argv[2]
 SRC = os.path.join(SOC, "src"); WK = os.path.join(SOC, "work"); os.makedirs(WK, exist_ok=True)
 W, H, FPS = 1080, 1920, 30
 PINK = (242, 90, 170)
-END = 20.0; TOT = 24.2                                  # reference length + CTA tail
+END = 20.0; TOT = 24.8                                  # reference length + CTA tail
 
 def font(name, size, var=None):
     path = subprocess.run(["fc-match", "-f", "%{file}", name], capture_output=True, text=True).stdout
@@ -28,8 +28,8 @@ F_CTA2 = font("Montserrat", 44, "SemiBold")
 # ---- shots: (start, end in output, src start, zoom, focus x, focus y) ----
 SHOTS = [(0.0, 1.0, 0.0, 1.8, 0.50, 0.58), (1.0, 4.0, 0.4, 1.0, 0.5, 0.5), (4.0, 9.0, 4.0, 1.35, 0.56, 0.33),
          (9.0, 13.0, 21.45, 1.0, 0.5, 0.5), (13.0, 16.5, 34.85, 1.3, 0.50, 0.40), (16.5, 20.0, 30.1, 1.0, 0.5, 0.5),
-         (20.0, TOT, 38.35, 1.0, 0.5, 0.5)]
-SRCMAX = {1: 2.15, 3: 2.85, 5: 2.38, 6: 2.95}                   # shots cut in the source: slow down a little
+         (20.0, 22.4, 38.35, 1.0, 0.5, 0.5), (22.4, TOT, 32.5, 1.0, 0.5, 0.5)]   # tight red shot, then the darkest floor one
+SRCMAX = {1: 2.15, 3: 2.85, 5: 2.38, 7: 2.3}                   # shots cut in the source: slow down a little
 FADES = {2: ",fade=t=out:st=4.85:d=0.15", 3: ",fade=t=in:st=0.15:d=0.65"}   # dip to black into «2026»                                       # bed+phone part is shorter: play it a bit slower
 
 lst = os.path.join(WK, "list.txt")
@@ -141,9 +141,9 @@ def overlay(t):
 # black dip into 2026 and darkened CTA tail are done in ffmpeg; overlay frames piped as raw RGBA
 N = int(round(TOT * FPS))
 music = os.path.join(WK, "music.wav")
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(SRC, "ref.mp4"), "-filter_complex",
-                f"[0:a]atrim=0:{END + 0.25},asetpts=PTS-STARTPTS[a];[0:a]atrim=9.0:{9.0 + TOT - END + 0.6},asetpts=PTS-STARTPTS[b];"
-                f"[a][b]acrossfade=d=0.25,atrim=0:{TOT},afade=t=out:st={TOT - 1.6}:d=1.6[o]", "-map", "[o]", "-ar", "48000", music], check=True)
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(SRC, "ref.mp4"), "-i", os.path.join(SRC, "ref.mp4"), "-filter_complex",
+                f"[0:a]atrim=0:{END + 0.25},asetpts=PTS-STARTPTS[a];[1:a]atrim=13.25:{13.25 + TOT - END + 0.6},asetpts=PTS-STARTPTS[b];"
+                f"[a][b]acrossfade=d=0.25,atrim=0:{TOT},afade=t=out:st={TOT - 0.9}:d=0.9[o]", "-map", "[o]", "-ar", "48000", music], check=True)
 fc = (f"[0:v]null[bg];"
       f"[1:v]format=rgba[ov];[bg][ov]overlay=0:0:format=auto,format=yuv420p,fade=t=out:st={TOT - 0.4}:d=0.4[v]")
 p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-i", base, "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",

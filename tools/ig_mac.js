@@ -145,51 +145,28 @@ function archive(code) {
 
 var FULL = false;
 function listOld(cutoff) {
-  var out = [], maxId = '', pages = 0, total = 0;
+  // all reels (also the ones not shown in the grid) come from clips/user
+  var out = [], seen = {}, maxId = '', total = 0, pages = 0;
   while (true) {
-    var r = req('GET', 'https://i.instagram.com/api/v1/feed/user/' + UID + '/?count=33' + (maxId ? '&max_id=' + maxId : ''));
+    var body = 'target_user_id=' + UID + '&page_size=50&include_feed_video=true&_uuid=' + UUID + (maxId ? '&max_id=' + encodeURIComponent(maxId) : '');
+    var r = req('POST', 'https://i.instagram.com/api/v1/clips/user/', body);
     if (r.status !== 200) { console.log('list error ' + r.status + ' ' + r.text.slice(0, 160)); break; }
     var j = JSON.parse(r.text);
-    (j.items || []).forEach(function (it) {
-      total++;
-      if (it.product_type === 'clips' && it.taken_at < cutoff) out.push(FULL ? it : it.code);
+    (j.items || []).forEach(function (x) {
+      var it = x.media || x;
+      if (!it || !it.code || seen[it.code]) return;
+      seen[it.code] = 1; total++;
+      if (it.taken_at < cutoff) out.push(FULL ? it : it.code);
     });
     pages++;
-    if (!j.more_available || !j.next_max_id) break;
-    maxId = j.next_max_id;
+    var pi = j.paging_info || {};
+    if (!pi.more_available || !pi.max_id || pages > 200) break;
+    maxId = pi.max_id;
     delay(2 + Math.random() * 2);
   }
-  console.log('posts seen: ' + total + ', old reels to archive: ' + out.length);
-  return out.reverse(); // oldest first
-}
-
-function signed(o) { return 'signed_body=SIGNATURE.' + encodeURIComponent(JSON.stringify(o)); }
-function ask(text, hidden) {
-  return APP.displayDialog(text, {defaultAnswer: '', hiddenAnswer: !!hidden, buttons: ['OK'], defaultButton: 'OK'}).textReturned;
-}
-function saveAuth() {
-  var hdr = APP.doShellScript('cat /tmp/ig_hdr.txt || true');
-  var m2 = hdr.match(/ig-set-authorization: *(Bearer IGT:2:[A-Za-z0-9+/=]+)/i);
-  if (!m2) return false;
-  APP.doShellScript('umask 077; printf %s ' + q(m2[1]) + ' > ' + q(HOME + '/.ig_app_auth'));
-  return true;
-}
-function login() {
-  var user = ask('Логин Instagram', false), pass = ask('Пароль Instagram', true);
-  var base = {phone_id: UUID, guid: UUID, device_id: DEV, adid: uuid(), google_tokens: '[]', login_attempt_count: '0',
-              jazoest: '22' + Math.floor(Math.random() * 900 + 100), country_codes: '[{"country_code":"7","source":["default"]}]'};
-  var d = JSON.parse(JSON.stringify(base));
-  d.username = user; d.enc_password = '#PWD_INSTAGRAM:0:' + Math.floor(Date.now() / 1000) + ':' + pass;
-  var r = req('POST', 'https://i.instagram.com/api/v1/accounts/login/', signed(d), true);
-  if (r.text.indexOf('two_factor_required') >= 0) {
-    var tf = JSON.parse(r.text).two_factor_info || {};
-    var code = ask('Код из SMS (или из приложения-аутентификатора)', false);
-    var d2 = {verification_code: code.replace(/\s/g, ''), two_factor_identifier: tf.two_factor_identifier, username: user,
-              device_id: DEV, guid: UUID, trust_this_device: '1', verification_method: tf.totp_two_factor_on ? '3' : '1'};
-    r = req('POST', 'https://i.instagram.com/api/v1/accounts/two_factor_login/', signed(d2), true);
-  }
-  if (r.status === 200 && saveAuth()) return 'ВХОД OK. Теперь можно архивировать.';
-  return 'ВХОД ОШИБКА ' + r.status + ' ' + r.text.slice(0, 300);
+  console.log('reels seen: ' + total + ', old reels: ' + out.length);
+  out.sort(function (a, b) { return (a.taken_at || 0) - (b.taken_at || 0); });
+  return out; // oldest first
 }
 
 function csv(x) { return '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"'; }
@@ -207,11 +184,13 @@ function backup(ref) {
     var name = pad(i + 1) + '_' + d + '_' + it.code + '.mp4';
     var url = it.video_versions && it.video_versions[0] && it.video_versions[0].url;
     var ok = false;
+    var have = APP.doShellScript('ls ' + q(dir) + ' | grep -F -- ' + q('_' + it.code + '.mp4') + ' | head -1 || true');
+    if (have) { name = have; ok = true; url = ''; }
     if (url) {
       var st = APP.doShellScript('curl -sS -L -m 300 -o ' + q(dir + '/' + name) + " -w '%{http_code}' " + q(url) + ' 2>&1 || true');
       ok = /200$/.test(st);
     }
-    if (ok && Number(APP.doShellScript('stat -f %z ' + q(dir + '/' + name) + ' 2>/dev/null || echo 0')) < 10000) ok = false;
+    if (ok && name && Number(APP.doShellScript('stat -f %z ' + q(dir + '/' + name) + ' 2>/dev/null || echo 0')) < 10000) ok = false;
     if (ok) { got++; SAVEDOK.push(it.code); } else { bad.push(it.code); name = 'НЕ СКАЧАЛОСЬ'; }
     lines.push([i + 1, d, 'https://www.instagram.com/reel/' + it.code + '/', it.play_count || it.ig_play_count || '',
                 it.like_count || '', it.comment_count || '', (it.caption && it.caption.text) || '', name].map(csv).join(','));

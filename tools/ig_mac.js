@@ -14,9 +14,10 @@ function env(k) {
 
 var RAW = env('IG_SID').trim();
 var SID = RAW;
-var m = RAW.match(/(?:^|;\s*)sessionid=([^;]+)/);
+var m = RAW.match(/(?:^|;\s*)sessionid=([^;\s]+)/);
 if (m) SID = m[1];
 var UID = decodeURIComponent(SID).split(':')[0];
+if (!/^\d+$/.test(UID)) SID = '';
 
 function b64(s) {
   var t = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', o = '', i = 0;
@@ -110,7 +111,7 @@ function listOld(cutoff) {
 }
 
 function run(argv) {
-  if (!SID) return 'Нет IG_SID (sessionid). Запусти команду заново и вставь sessionid.';
+  if (!SID) return 'НЕТ COOKIE В БУФЕРЕ. Сначала Copy value на синем тексте cookie, потом Enter.';
   var mode = argv[0], code = argv[1];
   if (mode === 'test') {
     var a = archive(code);

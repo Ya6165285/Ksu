@@ -143,6 +143,7 @@ function archive(code) {
   return last;
 }
 
+var FULL = false;
 function listOld(cutoff) {
   var out = [], maxId = '', pages = 0, total = 0;
   while (true) {
@@ -151,7 +152,7 @@ function listOld(cutoff) {
     var j = JSON.parse(r.text);
     (j.items || []).forEach(function (it) {
       total++;
-      if (it.product_type === 'clips' && it.taken_at < cutoff) out.push(it.code);
+      if (it.product_type === 'clips' && it.taken_at < cutoff) out.push(FULL ? it : it.code);
     });
     pages++;
     if (!j.more_available || !j.next_max_id) break;
@@ -191,7 +192,38 @@ function login() {
   return 'ВХОД ОШИБКА ' + r.status + ' ' + r.text.slice(0, 300);
 }
 
+function csv(x) { return '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"'; }
+function pad(n) { return ('000' + n).slice(-3); }
+function backup(ref) {
+  var dir = HOME + '/Desktop/Reels_do_1_marta';
+  APP.doShellScript('mkdir -p ' + q(dir));
+  console.log('Свободно на диске: ' + APP.doShellScript("df -h ~ | awk 'NR==2{print $4}'"));
+  FULL = true;
+  var items = listOld(timeOf(ref) - 1);
+  var lines = ['N,дата,ссылка,просмотры,лайки,комментарии,подпись,файл'], got = 0, bad = [];
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i], d = new Date(it.taken_at * 1000).toISOString().slice(0, 10);
+    var name = pad(i + 1) + '_' + d + '_' + it.code + '.mp4';
+    var url = it.video_versions && it.video_versions[0] && it.video_versions[0].url;
+    var ok = false;
+    if (url) {
+      var st = APP.doShellScript('curl -sS -L -m 300 -o ' + q(dir + '/' + name) + " -w '%{http_code}' " + q(url) + ' 2>&1 || true');
+      ok = /200$/.test(st);
+    }
+    if (ok) got++; else { bad.push(it.code); name = 'НЕ СКАЧАЛОСЬ'; }
+    lines.push([i + 1, d, 'https://www.instagram.com/reel/' + it.code + '/', it.play_count || it.ig_play_count || '',
+                it.like_count || '', it.comment_count || '', (it.caption && it.caption.text) || '', name].map(csv).join(','));
+    console.log('[' + (i + 1) + '/' + items.length + '] ' + it.code + ' ' + (ok ? 'скачан' : 'НЕ скачан'));
+    delay(1 + Math.random() * 2);
+  }
+  var txt = '\ufeff' + lines.join('\n');
+  APP.doShellScript('cat > ' + q(dir + '/список_рилсов.csv') + ' <<' + "'__EOF__'\n" + txt + '\n__EOF__');
+  APP.doShellScript('printf %s ' + q(items.map(function (x) { return x.code; }).join('\n')) + ' > ' + q(dir + '/codes.txt'));
+  return 'ГОТОВО. Скачано ' + got + ' из ' + items.length + (bad.length ? '. Не скачались: ' + bad.join(' ') : '') + '. Папка на Рабочем столе: Reels_do_1_marta';
+}
+
 function run(argv) {
+  if (argv[0] === 'backup') { if (!SID) return 'НЕТ ВХОДА/COOKIE В БУФЕРЕ.'; return backup(argv[1]); }
   if (argv[0] === 'login') return login();
   if (!SID) return 'НЕТ ВХОДА/COOKIE В БУФЕРЕ. Сначала Copy value на синем тексте cookie, потом Enter.';
   var mode = argv[0], code = argv[1];

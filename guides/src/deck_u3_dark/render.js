@@ -68,6 +68,28 @@ h3{font:700 30px/1.12 Osw;text-transform:uppercase;color:#fff;margin:0 0 12px;le
 .x{display:inline-flex;align-items:center;gap:14px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);border-radius:999px;padding:16px 34px;font:600 32px Mont;color:#fff}
 .x i{font-style:normal;color:var(--pink)}
 .big{font:700 64px/1.1 Osw;text-transform:uppercase;color:#fff}
+
+/* читаемость */
+section{justify-content:center}
+.spacer{flex:none;height:36px}
+h2{font-size:84px;margin-bottom:44px}
+h3{font-size:36px;margin-bottom:14px}
+.lead{font-size:38px;line-height:1.4}
+.txt,.card .txt{font-size:31px;line-height:1.42}
+.small,.card .small{font-size:26px}
+.note{font-size:32px;line-height:1.42}
+.list,.card .list{font-size:31px}
+.card{padding:38px 40px}
+.tight .card{padding:30px 34px}
+.num{font-size:30px;height:56px;min-width:64px}
+.eyebrow{font-size:19px}
+.wp>*:not(.photo-wrap):not(.grid):not(.spark):not(.foot){max-width:1060px}
+.wp .cards{grid-template-columns:1fr!important;gap:20px}
+.wp h2{font-size:72px;margin-bottom:30px}
+.wp .quote{font-size:50px!important;line-height:1.12}
+.wp .card .quote{font-size:40px!important}
+.wp .card{padding:28px 34px}
+#nastroyka .txt{font-size:27px}#nastroyka h2{margin-bottom:28px}
 `;
 
 const deco = seed => {
@@ -115,6 +137,11 @@ const PH = {
   'reshila': ['3550.jpg', 520, 740, -3, '50% 30%', 1050],
   'reshenie': ['3565.jpg', 500, 720, 3, '50% 50%', 1080],
   'ne-prosish': ['3569.jpg', 520, 700, -3, '50% 35%', 1050],
+  'pravo': ['3570.jpg', 480, 700, 3, '50% 50%', 1060],
+  'styd-vina': ['3556.jpg', 460, 700, -3, '50% 30%', 1060],
+  'vina-prinimat': ['3554.jpg', 480, 700, 3, '50% 50%', 1060],
+  'vitrina': ['3558.jpg', 460, 700, -3, '50% 50%', 1060],
+  'menshe': ['3575.jpg', 480, 700, 3, '50% 50%', 1060],
   'final': ['3563.jpg', 560, 640, 4, '50% 50%', 1000],
 };
 
@@ -129,16 +156,21 @@ ${framed('right:150px;top:170px', '3573.jpg', 500, 700, 4, '50% 50%')}
 <p class="eyebrow">Как это работает</p>
 <h2>Не больше, чем ты <span class="p">себе разрешаешь</span></h2>
 <div class="cards c2">
-<div class="card"><h3>Самооценка решает, что ты принимаешь</h3><p class="txt">Каким мужчинам ты говоришь «да». Сколько ты терпишь. Где ты остаёшься, хотя давно пора уйти. <b>Мужчина рядом — отражение того, во сколько ты себя оцениваешь</b></p></div>
-<div class="card"><h3>Стыд решает, что ты себе хочешь</h3><p class="txt">О чём ты разрешаешь себе мечтать. О чём просишь вслух. Что принимаешь, а от чего отказываешься: «да не надо». <b>Чем больше стыда — тем меньше мечта</b></p></div>
+<div class="card"><h3>Самооценка решает,<br>что ты принимаешь</h3><p class="txt">Каким мужчинам говоришь «да». Сколько терпишь. Где остаёшься, хотя пора уйти.</p></div>
+<div class="card"><h3>Стыд решает,<br>что ты себе хочешь</h3><p class="txt">О чём разрешаешь себе мечтать. О чём просишь вслух. От чего отказываешься: «да не надо».</p></div>
 </div>
-<div class="spacer"></div>
-<div class="cards c3" style="gap:20px">
-<div class="card" style="padding:22px 28px"><p class="txt" style="font-size:24px">Низкая самооценка + много стыда → <b>«мне много не надо»</b></p></div>
-<div class="card" style="padding:22px 28px"><p class="txt" style="font-size:24px">Хорошая самооценка + стыд → <b>хочу, но не беру</b></p></div>
-<div class="card" style="padding:22px 28px;border:1.5px solid var(--pink)"><p class="txt" style="font-size:24px">Высокая самооценка без стыда → <b>хочу, принимаю, живу</b></p></div>
+<p class="big" style="font-size:52px;margin-top:50px">Мужчина рядом — отражение твоей самооценки.<br><span class="p">Чем больше стыда — тем меньше мечта.</span></p>
+</section>`,
+  'urovni': `<section id="urovni" class="wp">
+${framed('right:150px;top:180px', '3559.jpg', 500, 560, 3, '50% 50%')}
+<p class="eyebrow">Где ты сейчас?</p>
+<h2>Три уровня</h2>
+<div style="display:grid;gap:24px">
+<div class="card" style="display:flex;gap:28px;align-items:center"><span class="num" style="margin:0">01</span><p class="txt">Низкая самооценка + много стыда<br><b>«Мне много не надо»</b></p></div>
+<div class="card" style="display:flex;gap:28px;align-items:center"><span class="num" style="margin:0">02</span><p class="txt">Хорошая самооценка + стыд<br><b>«Хочу, но не беру»</b></p></div>
+<div class="card" style="display:flex;gap:28px;align-items:center;border:1.5px solid var(--pink)"><span class="num" style="margin:0">03</span><p class="txt">Высокая самооценка без стыда<br><b>«Хочу, принимаю, живу»</b></p></div>
 </div>
-<p class="note" style="margin-top:26px">Хорошая новость: <b>и то и другое поднимается.</b> Не за годы — за ежедневные маленькие шаги. Этим мы сегодня и займёмся.</p>
+<p class="note" style="margin-top:36px">И то и другое <b>поднимается</b> — маленькими шагами каждый день.</p>
 </section>`,
   'odni': `<section id="odni">
 <p class="eyebrow">Посмотри вокруг</p>
@@ -180,7 +212,7 @@ ${framed('right:150px;top:120px', '3561.jpg', 480, 620, 4, '50% 40%')}
 };
 
 const order = [];
-for (const id of deck.order) { order.push(id); if (id === 'cover') order.push('odni', 'drugie', 'raznica'); if (id === 'ne-luchshe') order.push('kak'); if (id === 'styd') order.push('zhizn-q', 'zhizn'); }
+for (const id of deck.order) { order.push(id); if (id === 'cover') order.push('odni', 'drugie', 'raznica'); if (id === 'ne-luchshe') order.push('kak'); if (id === 'styd') order.push('zhizn-q', 'zhizn', 'urovni'); }
 
 (async () => {
   const b = await chromium.launch();
@@ -196,7 +228,7 @@ for (const id of deck.order) { order.push(id); if (id === 'cover') order.push('o
     let extra = deco(n);
     if (ph) {
       extra += framed(`right:150px;top:${(1080 - ph[2]) / 2 - 10}px`, ph[0], ph[1], ph[2], ph[3], ph[4]);
-      h = h.replace(/<section([^>]*)>/, `<section$1><div style="position:absolute;inset:0;z-index:0"></div>`)
+      h = h.replace(/<section([^>]*?)class="([^"]*)"/, '<section$1class="$2 wp"').replace(/<section id="([^"]*)">/, '<section id="$1" class="wp">')
         .replace(/(<(?:h1|h2|p)[^>]*?)( style="([^"]*)")?>/g, (m, a, s, st) => `${a} style="${st ? st + ';' : ''}max-width:${ph[5]}px">`);
     }
     extra += `<div class="foot"><span>HEY KSUSHA <b>♥</b> РАЗРЕШИ СЕБЕ БОЛЬШЕ</span><span>${String(n).padStart(2, '0')} / ${String(order.length).padStart(2, '0')}</span></div>`;

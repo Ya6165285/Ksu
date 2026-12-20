@@ -1,0 +1,110 @@
+"""Стандарты (IMG_4459): лучший дубль каждой фразы, без запинок и пауз, лёгкий панч-ин на склейках,
+хук сверху, наши однословные субтитры, музыка под голосом, чистый звук."""
+import json, os, re, subprocess, sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+R = sys.argv[1]; OUT = sys.argv[2]; MUSIC_PY = sys.argv[3]
+SRC = os.path.join(R, "src", "v1.mov"); WK = os.path.join(R, "work"); os.makedirs(WK, exist_ok=True)
+W, H, FPS = 1080, 1920, 30
+PINK = (248, 168, 204)
+words = json.load(open(os.path.join(R, "words.json")))["words"]
+# clean takes, as word-index ranges (inclusive); retakes, «ой», doubled words and the reviews aside are left out
+KEEP = [(16, 31), (36, 38), (42, 43), (54, 69), (70, 78), (93, 111), (112, 122), (131, 138), (151, 169), (170, 186),
+        (197, 203), (270, 288), (297, 307), (312, 325), (332, 338), (342, 352), (359, 367)]
+DISP = {"все": "всё", "свое": "своё", "прайма": "ПРАЙМ", "прайм": "ПРАЙМ", "пропадет": "пропадёт"}
+KEY = {"планку", "стандарты", "корона", "оправдание", "прощать", "минимальных", "себя", "психику", "отпустить", "цикл",
+       "прайм", "прайма", "ценность", "любовь", "порочный", "круг", "зависимостью"}
+HOOK = ["Никогда не снижай", "свои *стандарты* ради мужчины"]
+PRE, POST, GAP = 0.10, 0.16, 0.32
+
+idx = [i for a, b in KEEP for i in range(a, b + 1)]
+# segments: split where the speaker paused or where a kept range jumps
+segs = []
+for k, i in enumerate(idx):
+    if k and i == idx[k - 1] + 1 and words[i]["s"] - words[idx[k - 1]]["e"] <= GAP: segs[-1][1].append(i)
+    else: segs.append([None, [i]])
+cuts = []
+for _, ids in segs:
+    a = words[ids[0]]["s"] - PRE; b = words[ids[-1]]["e"] + POST
+    nx = ids[-1] + 1
+    if nx < len(words): b = min(b, words[nx]["s"] - 0.03)
+    if ids[0] > 0: a = max(a, words[ids[0] - 1]["e"] + 0.03)
+    cuts.append((a, b, ids))
+outw = {}; t = 0.0
+for a, b, ids in cuts:
+    for i in ids: outw[i] = (words[i]["s"] - a + t, words[i]["e"] - a + t)
+    t += b - a
+VT = t; TOT = VT + 0.25
+
+# ---- picture: same framing inside a take, gentle punch-in when a cut jumps to another take ----
+lst = os.path.join(WK, "list.txt"); z = 1.0
+with open(lst, "w") as L:
+    for n, (a, b, ids) in enumerate(cuts):
+        if n and ids[0] != cuts[n - 1][2][-1] + 1: z = 1.12 if z == 1.0 else 1.0
+        cw = int(W / z) // 2 * 2; ch = int(H / z) // 2 * 2; x = (W - cw) // 2; y = int((H - ch) * 0.3)
+        f = os.path.join(WK, f"c{n:03d}.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{a:.3f}", "-i", SRC, "-t", f"{b - a:.3f}",
+                        "-vf", f"scale={W}:{H},crop={cw}:{ch}:{x}:{y},scale={W}:{H}:flags=lanczos,setsar=1,fps={FPS}",
+                        "-af", f"afade=t=in:d=0.012,afade=t=out:st={max(0, b - a - 0.025):.3f}:d=0.025,aresample=48000",
+                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", f], check=True)
+        L.write(f"file 'c{n:03d}.mp4'\n")
+head = os.path.join(WK, "head.mkv")
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-c:v", "copy", "-c:a", "pcm_s16le", head], check=True)
+
+# ---- text overlay ----
+def font(var, size):
+    f = ImageFont.truetype(os.path.expanduser("~/.fonts/Montserrat.ttf"), size); f.set_variation_by_name(var); return f
+F_SUB = font("ExtraBold", 84); F_HOOK = font("ExtraBold", 48)
+def shadow_text(img, xy, text, f, fill=(255, 255, 255), sh=(0, 0, 0, 150), off=(0, 4), blur=7, anchor="mm"):
+    s = Image.new("RGBA", img.size, (0, 0, 0, 0)); ImageDraw.Draw(s).text((xy[0] + off[0], xy[1] + off[1]), text, font=f, fill=sh, anchor=anchor)
+    img.alpha_composite(s.filter(ImageFilter.GaussianBlur(blur))); ImageDraw.Draw(img).text(xy, text, font=f, fill=fill, anchor=anchor)
+HOOK_END = outw[31][1] + 0.3
+hook = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(hook)
+lines = list(HOOK); lines[-1] = lines[-1] + ":"
+for k, l in enumerate(lines):
+    parts = [p for p in re.split(r"(\*[^*]+\*)", l) if p]
+    segs_ = [(p.strip("*").upper(), p.startswith("*")) for p in parts]
+    wd = sum(g.textlength(t, font=F_HOOK) for t, _ in segs_); x = 540 - wd / 2; y = 190 + k * 64
+    for t_, pk in segs_:
+        shadow_text(hook, (x, y), t_, F_HOOK, fill=PINK if pk else (255, 255, 255), sh=(0, 0, 0, 170), off=(0, 5), blur=9, anchor="lm"); x += g.textlength(t_, font=F_HOOK)
+SUBS = []
+sub_ids = [i for i in idx if outw[i][0] >= HOOK_END - 0.3]
+for n, i in enumerate(sub_ids):
+    s = outw[i][0] - 0.04; e = outw[sub_ids[n + 1]][0] - 0.04 if n + 1 < len(sub_ids) else VT
+    e = min(e, outw[i][1] + 0.5)
+    wv = words[i]["w"]; txt = DISP.get(wv, wv).upper()
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); shadow_text(im, (540, 350), txt, F_SUB, fill=PINK if wv in KEY else (255, 255, 255))
+    SUBS.append((s, e, im))
+cache = {}
+def overlay(t):
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    if t < HOOK_END:
+        a = min(1.0, t / 0.2, (HOOK_END - t) / 0.25)
+        im.alpha_composite(hook if a >= 1 else Image.fromarray((np.asarray(hook) * [1, 1, 1, a]).astype(np.uint8)))
+    for s, e, si in SUBS:
+        if s <= t < e:
+            k = min(1.0, (t - s) / 0.09); sc = 0.88 + 0.12 * k
+            if sc < 1:
+                small = si.resize((int(W * sc), int(H * sc))); c = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+                c.alpha_composite(small, (int((W - W * sc) / 2 + 540 * (1 - sc) * 0), int(350 - 350 * sc)) if False else (int(540 - 540 * sc), int(350 - 350 * sc)))
+                im.alpha_composite(c)
+            else: im.alpha_composite(si)
+            break
+    return im
+
+# ---- sound: cleaned voice, music ducked under it ----
+music = os.path.join(WK, "music.wav")
+subprocess.run([sys.executable, MUSIC_PY, music, f"{TOT + 0.5:.2f}"], check=True)
+fc = ("[0:a]highpass=f=75,afftdn=nr=10:nf=-48,equalizer=f=220:t=q:w=1:g=-1.5,equalizer=f=3500:t=q:w=1.2:g=2,"
+      "acompressor=threshold=-22dB:ratio=3:attack=6:release=150:makeup=2,loudnorm=I=-15:TP=-1.5:LRA=9,aresample=48000,"
+      f"apad=whole_dur={TOT:.3f},asplit=2[va][vkey];"
+      "[2:a]aresample=48000,volume=0.22[mus];[mus][vkey]sidechaincompress=threshold=0.03:ratio=2.5:attack=20:release=400[md];"
+      f"[va][md]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95,afade=t=out:st={TOT - 0.25:.3f}:d=0.25[aout];"
+      f"[1:v]format=rgba[ov];[0:v][ov]overlay=0:0:format=auto,format=yuv420p,fade=t=out:st={TOT - 0.25:.3f}:d=0.25[vout]")
+N = int(round(TOT * FPS))
+p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-i", head, "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                      "-i", music, "-filter_complex", fc, "-map", "[vout]", "-map", "[aout]", "-t", f"{TOT:.3f}",
+                      "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+                      "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
+for k in range(N): p.stdin.write(overlay(k / FPS).tobytes())
+p.stdin.close(); p.wait(); print("done", OUT, f"{TOT:.1f}s", len(cuts), "cuts")

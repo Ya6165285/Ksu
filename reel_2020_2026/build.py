@@ -69,6 +69,7 @@ def text_img(lines, y0, step, fonts, grad=None):
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     if grad:
         yy = np.arange(H); a = np.clip((grad[0] - yy) / grad[1], 0, 1) * grad[2]
+        if len(grad) > 3: a = np.clip((yy - grad[0]) / grad[1], 0, 1) * grad[2]   # bottom gradient
         g = np.zeros((H, W, 4), np.uint8); g[..., 3] = (a * 255).astype(np.uint8)[:, None]; im.alpha_composite(Image.fromarray(g))
     d = ImageDraw.Draw(im); y = y0
     for l in lines:
@@ -83,9 +84,12 @@ def text_img(lines, y0, step, fonts, grad=None):
     return im
 CTA0 = 15.45
 CTA = text_img([[("Если устала ", 0), ("страдать по мужчине", 1)], [("и хочешь наконец ", 0), ("отпустить его", 1)],
-                [("и снова быть ", 0), ("счастливой", 1), (" —", 0)], [("приходи в мой ", 0), ("женский клуб", 2), (".", 0)], None,
-                [("Пиши ", 0), ("ПРАЙМ", 2), (" — пришлю доступ.", 0)]],
+                [("и снова быть ", 0), ("счастливой", 1), (" —", 0)], [("приходи в мой ", 0), ("женский клуб", 2), (".", 0)]],
                150, 64, {0: F_CM, 1: F_CB, 2: F_CB}, grad=(660, 320, 0.5))
+# «Пиши ПРАЙМ» on its own, low (above Instagram's caption area), so the top is not overloaded
+PRIME = text_img([[("Пиши ", 0), ("ПРАЙМ", 2), (" — пришлю доступ.", 0)]], 1440, 64, {0: font("Medium", 52), 2: font("Black", 60)},
+                 grad=(1180, 260, 0.55, "bottom"))
+CTA = Image.alpha_composite(CTA, PRIME)
 
 def fade(img, a): return img if a >= 1 else Image.fromarray((np.asarray(img) * [1, 1, 1, max(0, a)]).astype(np.uint8))
 def overlay(t):

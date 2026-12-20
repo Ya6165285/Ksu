@@ -6,7 +6,7 @@ R = sys.argv[1]; OUT = sys.argv[2]
 SRC = os.path.join(R, "src", "main.bin"); REF = os.path.join(R, "src", "ref.bin"); WK = os.path.join(R, "work")
 W, H, FPS = 1080, 1920, 30
 PINK = (250, 172, 214); PURPLE = (150, 80, 245)
-TOT = 14.13
+TOT = 16.3                       # ref song (14.13 s) with one 2.25 s phrase repeated (splice 12.9 ← 10.65), so «не любила?» can sink in
 def font(v, s, f="Montserrat.ttf"):
     ft = ImageFont.truetype(os.path.expanduser("~/.fonts/" + f), s)
     if v: ft.set_variation_by_name(v)
@@ -17,6 +17,16 @@ F_CM = font("Medium", 48); F_CB = font("Bold", 52)
 def shadow(img, xy, text, f, fill, sh=(0, 0, 0, 150), blur=7, off=(0, 3), anchor="mm"):
     s = Image.new("RGBA", img.size, (0, 0, 0, 0)); ImageDraw.Draw(s).text((xy[0] + off[0], xy[1] + off[1]), text, font=f, fill=sh, anchor=anchor)
     img.alpha_composite(s.filter(ImageFilter.GaussianBlur(blur))); ImageDraw.Draw(img).text(xy, text, font=f, fill=fill, anchor=anchor)
+def splice_song(ref, pieces, out, sr=48000, xf=0.04):
+    """Decode the ref audio and join [(a, b), ...] pieces with short equal-power crossfades."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", ref, "-vn", "-ac", "2", "-ar", str(sr), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, np.float32).reshape(-1, 2); n = int(xf * sr); r = np.linspace(0, np.pi / 2, n)[:, None]
+    y = None
+    for a, b in pieces:
+        p = x[int(a * sr): len(x) if b is None else int(b * sr)].copy()
+        if y is None: y = p; continue
+        y[-n:] = y[-n:] * np.cos(r) + p[:n] * np.sin(r); y = np.concatenate([y, p[n:]])
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(sr), "-ac", "2", "-i", "-", out], input=y.astype(np.float32).tobytes(), check=True)
 def fade(img, a): return img if a >= 1 else Image.fromarray((np.asarray(img) * [1, 1, 1, max(0, a)]).astype(np.uint8))
 
 # ---- hook ----
@@ -79,6 +89,7 @@ def text_img(lines, y0, step, fonts, grad=None):
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     if grad:
         yy = np.arange(H); a = np.clip((grad[0] - yy) / grad[1], 0, 1) * grad[2]
+        if len(grad) > 3: a = np.clip((yy - grad[0]) / grad[1], 0, 1) * grad[2]   # bottom gradient
         g = np.zeros((H, W, 4), np.uint8); g[..., 3] = (a * 255).astype(np.uint8)[:, None]; im.alpha_composite(Image.fromarray(g))
     d = ImageDraw.Draw(im); y = y0
     for l in lines:
@@ -91,11 +102,14 @@ def text_img(lines, y0, step, fonts, grad=None):
             x += d.textlength(t, font=fonts[k])
         y += step
     return im
-HW_OUT, CTA0 = 10.85, 10.95
+HW_OUT, CTA0 = 12.55, 12.65   # «не любила?» holds ~2.2 s after it is written, then the club
 CTA = text_img([[("Если устала ", 0), ("страдать по мужчине", 1)], [("и хочешь наконец ", 0), ("отпустить его", 1)],
-                [("и снова быть ", 0), ("счастливой", 1), (" —", 0)], [("приходи в мой ", 0), ("женский клуб", 2), (".", 0)], None,
-                [("Пиши ", 0), ("ПРАЙМ", 2), (" — пришлю доступ.", 0)]],
+                [("и снова быть ", 0), ("счастливой", 1), (" —", 0)], [("приходи в мой ", 0), ("женский клуб", 2), (".", 0)]],
                170, 66, {0: F_CM, 1: F_CB, 2: F_CB}, grad=(720, 360, 0.55))
+# «Пиши ПРАЙМ» on its own, low (above Instagram's caption area), so the top is not overloaded
+PRIME = text_img([[("Пиши ", 0), ("ПРАЙМ", 2), (" — пришлю доступ.", 0)]], 1440, 64, {0: font("Medium", 52), 2: font("Black", 60)},
+                 grad=(1180, 260, 0.55, "bottom"))
+CTA = Image.alpha_composite(CTA, PRIME)
 
 def overlay(t):
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -116,16 +130,19 @@ def overlay(t):
     return im
 
 # ---- picture: wide 1.4 s → phone close-up (slowed to fill to the 8.8 s cut) → portrait from her head turn (src 9.6) to the end ----
-SH = [(0.2, 1.6, 1.0), (3.567, 9.6, (8.8 - 1.4) / (9.6 - 3.567)), (9.6, 9.6 + (TOT - 8.8) + 0.05, 1.0)]
+SH = [(0.2, 1.6, 1.0), (3.567, 9.6, (8.8 - 1.4) / (9.6 - 3.567)), (9.6, 16.6, (TOT - 8.8 + 0.05) / 7.0)]
 vf = f"[0:v]scale={W}:{H},setsar=1,fps={FPS},split=3[s0][s1][s2];"
 for i, (a, b, k) in enumerate(SH): vf += f"[s{i}]trim={a}:{b},setpts=(PTS-STARTPTS)*{k:.4f},framerate=fps={FPS}[v{i}];"
 vf += "[v0][v1][v2]concat=n=3:v=1:a=0[v]"
 base = os.path.join(WK, "base.mp4")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", SRC, "-filter_complex", vf, "-map", "[v]", "-t", f"{TOT}", "-c:v", "libx264",
                 "-preset", "veryfast", "-crf", "15", "-pix_fmt", "yuv420p", base], check=True)
+# song lengthened: the 10.65–12.9 phrase plays twice (best spectral match for a seamless splice)
+song = os.path.join(WK, "song_ext.wav")
+splice_song(REF, [(0, 12.9), (10.65, None)], song)
 N = int(round(TOT * FPS))
 p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-i", base, "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                      "-i", REF, "-filter_complex", f"[1:v]format=rgba[ov];[0:v][ov]overlay=0:0:format=auto,format=yuv420p[v];"
+                      "-i", song, "-filter_complex", f"[1:v]format=rgba[ov];[0:v][ov]overlay=0:0:format=auto,format=yuv420p[v];"
                       f"[2:a]atrim=0:{TOT},asetpts=PTS-STARTPTS,afade=t=out:st={TOT - 0.5}:d=0.5[a]",
                       "-map", "[v]", "-map", "[a]", "-t", f"{TOT}", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
                       "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)

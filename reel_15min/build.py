@@ -7,7 +7,7 @@ SRC = os.path.join(R, "src", "main.bin"); REF = os.path.join(R, "src", "ref.bin"
 W, H, FPS = 1080, 1920, 30
 PINK = (250, 172, 214)
 TOT = 12.1                       # = reference length (its song)
-SLOW0, SLOW = 8.8, 1.57          # last shot (head in hands) slowed to fill the song
+CUT = 3.45                        # chorus hit in the song: the phone scene starts exactly here
 
 def font(v, s):
     f = ImageFont.truetype(os.path.expanduser("~/.fonts/Montserrat.ttf"), s); f.set_variation_by_name(v); return f
@@ -32,12 +32,12 @@ def text_img(lines, y0, step, fonts, grad=None):
 
 FC = {0: F_M, 1: F_B, 2: F_B}
 CHAT = [  # (start, end, lines)
-    (0.15, 2.3, [[("она: ", 1), ("да я буквально на", 0)], [("15 минут встречусь с ним", 0)]]),
-    (2.5, 4.75, [[("я: ", 1), ("ты что, ку-ку?", 0)], [("да я его уже давно забыла", 0)]]),
-    (5.0, 7.5, [[("был в сети", 0)], [("три часа назад", 0)]]),
+    (0.1, 1.65, [[("я: ", 1), ("да я буквально на", 0)], [("15 минут встречусь с ним", 0)]]),
+    (1.8, 3.4, [[("я: ", 1), ("ты что, ку-ку?", 0)], [("да я его уже давно забыла", 0)]]),
+    (3.75, 5.6, [[("был в сети", 0)], [("три часа назад", 0)]]),
 ]
 CHAT = [(a, b, text_img(l, 330, 64, FC, grad=(620, 380, 0.35))) for a, b, l in CHAT]
-CTA0 = 7.7
+CTA0 = 7.35                     # on the next strong hit of the song, after ~1.7 s without text
 CTA = text_img([[("Если устала ", 0), ("страдать по мужчине", 1)], [("и хочешь наконец ", 0), ("отпустить его", 1)],
                 [("и снова быть ", 0), ("счастливой", 1), (" —", 0)], [("приходи в мой ", 0), ("женский клуб", 2), (".", 0)], None,
                 [("Пиши ", 0), ("ПРАЙМ", 2), (" — пришлю доступ.", 0)]],
@@ -53,8 +53,14 @@ def overlay(t):
     return im
 
 base = os.path.join(WK, "base.mp4")
-vf = (f"[0:v]scale={W}:{H},setsar=1,fps={FPS},split[a][b];[a]trim=0:{SLOW0},setpts=PTS-STARTPTS[v1];"
-      f"[b]trim={SLOW0}:10.9,setpts=(PTS-STARTPTS)*{SLOW},fps={FPS}[v2];[v1][v2]concat=n=2:v=1:a=0[v]")
+# scene 1 = her last 3.45 s before the cut (src 4.833); scene 2 shots slowed a little so the song is filled:
+# phone shot ends on the 9.1 s hit, then the short shot, then head-in-hands to the end
+SH = [(4.833 - CUT, 4.833, 1.0), (4.833, 9.0, (9.1 - CUT) / 4.167), (9.0, 9.733, 1.2), (9.733, 10.9, None)]
+used = sum((b - a) * k for a, b, k in SH if k); SH[-1] = (9.733, 10.9, (TOT - used) / (10.9 - 9.733) + 0.02)
+vf = f"[0:v]scale={W}:{H},setsar=1,fps={FPS},split={len(SH)}" + "".join(f"[s{i}]" for i in range(len(SH))) + ";"
+for i, (a, b, k) in enumerate(SH):
+    vf += f"[s{i}]trim={a}:{b},setpts=(PTS-STARTPTS)*{k:.4f},framerate=fps={FPS}[v{i}];"
+vf += "".join(f"[v{i}]" for i in range(len(SH))) + f"concat=n={len(SH)}:v=1:a=0[v]"
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", SRC, "-filter_complex", vf, "-map", "[v]", "-t", f"{TOT}", "-c:v", "libx264",
                 "-preset", "veryfast", "-crf", "15", "-pix_fmt", "yuv420p", base], check=True)
 N = int(round(TOT * FPS))

@@ -6,7 +6,7 @@ R = sys.argv[1]; OUT = sys.argv[2]
 SRC = os.path.join(R, "src", "main.bin"); REF = os.path.join(R, "src", "ref.bin"); WK = os.path.join(R, "work")
 W, H, FPS = 1080, 1920, 30
 PINK = (250, 172, 214); BLUE = (58, 148, 232)
-TOT = 14.45                      # ref song (11.75 s) with its wordless 5.29–6.70 bar played twice more → longer «…» and club
+TOT = 14.5                       # ref song (11.75 s, 86 bpm) + one whole bar repeated on the beat (10.63 → 7.83) → longer «…» and club
 CUT = 4.97                       # ref cuts from the phone scene to the close-up here (music hit 4.95)
 def font(v, s):
     f = ImageFont.truetype(os.path.expanduser("~/.fonts/Montserrat.ttf"), s); f.set_variation_by_name(v); return f
@@ -57,7 +57,7 @@ def text_img(lines, y0, step, fonts, grad=None):
             x += d.textlength(t, font=fonts[k])
         y += step
     return im
-DOTS0, DOTS1, CTA0 = 5.15, 8.6, 8.82      # «…» on the close-up, then the club on the 2nd repeat of the 6.0 hit
+DOTS0, DOTS1, CTA0 = 5.15, 9.0, 9.22      # «…» on the close-up, then the club on a beat (9.22)
 CTA = text_img([[("Если устала ", 0), ("страдать по мужчине", 1)], [("и хочешь наконец ", 0), ("отпустить его", 1)],
                 [("и снова быть ", 0), ("счастливой", 1), (" —", 0)], [("приходи в мой ", 0), ("женский клуб", 2), (".", 0)]],
                130, 64, {0: F_CM, 1: F_CB, 2: F_CB}, grad=(640, 300, 0.5))
@@ -95,8 +95,8 @@ vf += "[v0][v1]concat=n=2:v=1:a=0[v]"
 base = os.path.join(WK, "base.mp4")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", SRC, "-filter_complex", vf, "-map", "[v]", "-t", f"{TOT}", "-c:v", "libx264",
                 "-preset", "veryfast", "-crf", "15", "-pix_fmt", "yuv420p", base], check=True)
-song = os.path.join(WK, "song_ext.wav")   # 0–6.70, then 5.29–6.70 twice, then 5.29 → end (seamless: same wordless bar)
-splice_song(REF, [(0, 6.70), (5.29, 6.70), (5.29, None)], song)
+song = os.path.join(WK, "song_ext.wav")   # 0–10.63, then from 7.83 to the end: exactly one bar (4 beats) longer, cut on a beat
+splice_song(REF, [(0, 10.63), (7.83, None)], song)
 N = int(round(TOT * FPS))
 p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-i", base, "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                       "-i", song, "-filter_complex", f"[1:v]format=rgba[ov];[0:v][ov]overlay=0:0:format=auto,format=yuv420p[v];"

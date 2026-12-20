@@ -15,7 +15,7 @@ MUS0 = A1 - 0.02                   # music enters right after «оправдан
 
 def font(var, size):
     f = ImageFont.truetype(os.path.expanduser("~/.fonts/Montserrat.ttf"), size); f.set_variation_by_name(var); return f
-F_SUB = font("ExtraBold", 80); F_CARD = font("ExtraBold", 74); F_C = font("Medium", 47); F_CB = font("Bold", 52); F_CQ = font("Bold", 54)
+F_SUB = font("ExtraBold", 80); F_CARD = font("ExtraBold", 74); F_C = font("Medium", 48); F_CB = font("Bold", 50); F_CQ = font("Bold", 54)
 
 def shadow_text(img, xy, text, f, fill=(255, 255, 255), sh=(0, 0, 0, 150), off=(0, 3), blur=6, anchor="mm"):
     s = Image.new("RGBA", img.size, (0, 0, 0, 0)); ImageDraw.Draw(s).text((xy[0] + off[0], xy[1] + off[1]), text, font=f, fill=sh, anchor=anchor)
@@ -45,10 +45,10 @@ for k, (t, c) in enumerate([("ЛЮБОВЬ НЕ ИЩЕТ", (255, 255, 255)), ("�
 def cta():
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(im)
     yy = np.arange(H)
-    a = np.clip((720 - yy) / 300, 0, 1) * 0.45 + np.clip((yy - 1420) / 260, 0, 1) * 0.5   # soft dark top + bottom, no hard edge
+    a = np.clip((720 - yy) / 300, 0, 1) * 0.45 + np.clip((yy - 1200) / 260, 0, 1) * 0.5   # soft dark top + bottom, no hard edge
     grad = np.zeros((H, W, 4), np.uint8); grad[..., 3] = (np.clip(a, 0, 1) * 255).astype(np.uint8)[:, None]; im.alpha_composite(Image.fromarray(grad))
-    top = [[("Если ты устала страдать по мужчине", 0)], [("и хочешь наконец отпустить его,", 0)], [("снова быть счастливой", 0)],
-           [("и влюблённой в жизнь —", 0)], [("приходи в мой женский клуб.", 0)]]
+    top = [[("Если ты ", 0), ("устала страдать", 2), (" по мужчине", 0)], [("и хочешь наконец ", 0), ("отпустить его", 2), (",", 0)],
+           [("снова быть ", 0), ("счастливой", 2), (" —", 0)], [("приходи в мой ", 0), ("женский клуб", 2), (".", 0)]]
     bot = [[("Пиши ", 0), ("ПРАЙМ", 2), (" — пришлю доступ.", 0)], [("Ты ждала знак — вот он.", 0)]]
     fonts = {0: F_C, 2: F_CB}
     def draw(lines, y, step):
@@ -57,8 +57,8 @@ def cta():
             for t, k in l:
                 shadow_text(im, (x, y), t, fonts[k], sh=(0, 0, 0, 190), off=(0, 2), blur=6, anchor="lm"); x += g.textlength(t, font=fonts[k])
             y += step
-    draw(top, 190, 64)
-    draw(bot, 1650, 72)
+    draw(top, 200, 66)
+    draw(bot, 1400, 72)
     return im
 CTA = cta()
 

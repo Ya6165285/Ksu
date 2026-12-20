@@ -41,7 +41,7 @@ VT = t; TOT = VT + 0.25
 lst = os.path.join(WK, "list.txt"); z = 1.0
 with open(lst, "w") as L:
     for n, (a, b, ids) in enumerate(cuts):
-        if n and ids[0] != cuts[n - 1][2][-1] + 1: z = 1.12 if z == 1.0 else 1.0
+        pass  # no punch-ins: same framing all the way
         cw = int(W / z) // 2 * 2; ch = int(H / z) // 2 * 2; x = (W - cw) // 2; y = int((H - ch) * 0.3)
         f = os.path.join(WK, f"c{n:03d}.mp4")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{a:.3f}", "-i", SRC, "-t", f"{b - a:.3f}",
@@ -59,7 +59,7 @@ F_SUB = font("ExtraBold", 84); F_HOOK = font("ExtraBold", 48)
 def shadow_text(img, xy, text, f, fill=(255, 255, 255), sh=(0, 0, 0, 150), off=(0, 4), blur=7, anchor="mm"):
     s = Image.new("RGBA", img.size, (0, 0, 0, 0)); ImageDraw.Draw(s).text((xy[0] + off[0], xy[1] + off[1]), text, font=f, fill=sh, anchor=anchor)
     img.alpha_composite(s.filter(ImageFilter.GaussianBlur(blur))); ImageDraw.Draw(img).text(xy, text, font=f, fill=fill, anchor=anchor)
-HOOK_END = outw[63][1] + 0.3
+HOOK_END = 0.0   # no hook text on top
 hook = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(hook)
 lines = list(HOOK); lines[-1] = lines[-1] + ":"
 for k, l in enumerate(lines):
@@ -99,7 +99,7 @@ subprocess.run([sys.executable, MUSIC_PY, music, f"{TOT + 0.5:.2f}"], check=True
 fc = ("[0:a]highpass=f=75,afftdn=nr=10:nf=-48,equalizer=f=220:t=q:w=1:g=-1.5,equalizer=f=3500:t=q:w=1.2:g=2,"
       "acompressor=threshold=-22dB:ratio=3:attack=6:release=150:makeup=2,loudnorm=I=-15:TP=-1.5:LRA=9,aresample=48000,"
       f"apad=whole_dur={TOT:.3f},asplit=2[va][vkey];"
-      "[2:a]aresample=48000,volume=0.22[mus];[mus][vkey]sidechaincompress=threshold=0.03:ratio=2.5:attack=20:release=400[md];"
+      "[2:a]aresample=48000,volume=0.30[mus];[mus][vkey]sidechaincompress=threshold=0.03:ratio=2.5:attack=20:release=400[md];"
       f"[va][md]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95,afade=t=out:st={TOT - 0.25:.3f}:d=0.25[aout];"
       f"[1:v]format=rgba[ov];[0:v][ov]overlay=0:0:format=auto,format=yuv420p,fade=t=out:st={TOT - 0.25:.3f}:d=0.25[vout]")
 N = int(round(TOT * FPS))

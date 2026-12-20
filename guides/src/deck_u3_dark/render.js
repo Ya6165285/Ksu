@@ -113,13 +113,33 @@ const PH = {
   'kem-ugodno-q': ['3564.jpg', 520, 740, 3, '50% 50%', 1050],
   'marafon': ['3557.jpg', 500, 740, 4, '50% 40%', 1000],
   'reshila': ['3550.jpg', 520, 740, -3, '50% 30%', 1050],
-  'reshenie': ['3573.jpg', 500, 720, 3, '50% 50%', 1080],
+  'reshenie': ['3565.jpg', 500, 720, 3, '50% 50%', 1080],
   'ne-prosish': ['3569.jpg', 520, 700, -3, '50% 35%', 1050],
   'final': ['3563.jpg', 560, 640, 4, '50% 50%', 1000],
 };
 
 // новые слайды в начале
 const NEW = {
+  'zhizn-q': `<section id="zhizn-q" style="justify-content:center">
+${framed('right:150px;top:170px', '3573.jpg', 500, 700, 4, '50% 50%')}
+<p class="eyebrow">Запомни это</p>
+<p class="big" style="font-size:84px;line-height:1.06;max-width:1080px">Ты живёшь ту жизнь,<br>которую тебе позволяют<br><span class="p">твоя самооценка<br>и твой уровень стыда</span></p>
+</section>`,
+  'zhizn': `<section id="zhizn">
+<p class="eyebrow">Как это работает</p>
+<h2>Не больше, чем ты <span class="p">себе разрешаешь</span></h2>
+<div class="cards c2">
+<div class="card"><h3>Самооценка решает, что ты принимаешь</h3><p class="txt">Каким мужчинам ты говоришь «да». Сколько ты терпишь. Где ты остаёшься, хотя давно пора уйти. <b>Мужчина рядом — отражение того, во сколько ты себя оцениваешь</b></p></div>
+<div class="card"><h3>Стыд решает, что ты себе хочешь</h3><p class="txt">О чём ты разрешаешь себе мечтать. О чём просишь вслух. Что принимаешь, а от чего отказываешься: «да не надо». <b>Чем больше стыда — тем меньше мечта</b></p></div>
+</div>
+<div class="spacer"></div>
+<div class="cards c3" style="gap:20px">
+<div class="card" style="padding:22px 28px"><p class="txt" style="font-size:24px">Низкая самооценка + много стыда → <b>«мне много не надо»</b></p></div>
+<div class="card" style="padding:22px 28px"><p class="txt" style="font-size:24px">Хорошая самооценка + стыд → <b>хочу, но не беру</b></p></div>
+<div class="card" style="padding:22px 28px;border:1.5px solid var(--pink)"><p class="txt" style="font-size:24px">Высокая самооценка без стыда → <b>хочу, принимаю, живу</b></p></div>
+</div>
+<p class="note" style="margin-top:26px">Хорошая новость: <b>и то и другое поднимается.</b> Не за годы — за ежедневные маленькие шаги. Этим мы сегодня и займёмся.</p>
+</section>`,
   'odni': `<section id="odni">
 <p class="eyebrow">Посмотри вокруг</p>
 <h2 style="margin-bottom:18px">Одни девушки получают <span class="p">всё</span></h2>
@@ -160,7 +180,7 @@ ${framed('right:150px;top:120px', '3561.jpg', 480, 620, 4, '50% 40%')}
 };
 
 const order = [];
-for (const id of deck.order) { order.push(id); if (id === 'cover') order.push('odni', 'drugie', 'raznica'); if (id === 'ne-luchshe') order.push('kak'); }
+for (const id of deck.order) { order.push(id); if (id === 'cover') order.push('odni', 'drugie', 'raznica'); if (id === 'ne-luchshe') order.push('kak'); if (id === 'styd') order.push('zhizn-q', 'zhizn'); }
 
 (async () => {
   const b = await chromium.launch();

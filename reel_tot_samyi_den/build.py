@@ -1,4 +1,4 @@
-"""«Тот самый день»: её ролик по рефу — хук, набор сообщения, пузыри переписки, рукописное «не любила?», музыка рефа."""
+"""«Тот самый день»: её ролик по рефу — полупрозрачный хук, набор сообщения, пузыри переписки, тонкое рукописное «не любила?», призыв в клуб, музыка рефа."""
 import os, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -11,7 +11,8 @@ def font(v, s, f="Montserrat.ttf"):
     ft = ImageFont.truetype(os.path.expanduser("~/.fonts/" + f), s)
     if v: ft.set_variation_by_name(v)
     return ft
-F_HOOK = font("Black", 76); F_MSG = font("Medium", 33); F_HW = font(None, 150, "MarckScript.ttf")
+F_HOOK = font("Black", 76); F_MSG = font("Medium", 33); F_HW = font(None, 140, "BadScript.ttf")   # thin hand-drawn line, like the ref
+F_CM = font("Medium", 48); F_CB = font("Bold", 52)
 
 def shadow(img, xy, text, f, fill, sh=(0, 0, 0, 150), blur=7, off=(0, 3), anchor="mm"):
     s = Image.new("RGBA", img.size, (0, 0, 0, 0)); ImageDraw.Draw(s).text((xy[0] + off[0], xy[1] + off[1]), text, font=f, fill=sh, anchor=anchor)
@@ -65,7 +66,7 @@ B2 = bubble(REPLY, False, 378, (44, 46, 52, 225), (235, 236, 240))
 T_TYPE0, T_TYPE1, T_SEND, T_REPLY, T_OUT = 2.7, 4.8, 4.95, 6.25, 8.45
 
 # ---- handwriting «не любила?» written on, left to right ----
-HW = Image.new("RGBA", (W, H), (0, 0, 0, 0)); shadow(HW, (540, 470), "не любила?", F_HW, (255, 255, 255), sh=(0, 0, 0, 170), blur=8, off=(0, 3))
+HW = Image.new("RGBA", (W, H), (0, 0, 0, 0)); shadow(HW, (540, 470), "не любила?", F_HW, (255, 255, 255, 235), sh=(0, 0, 0, 120), blur=6, off=(0, 2))
 bb = HW.getbbox(); HW0, HW1 = 8.95, 10.35
 def handwriting(t):
     p = np.clip((t - HW0) / (HW1 - HW0), 0, 1); xe = bb[0] + (bb[2] - bb[0]) * p
@@ -73,9 +74,32 @@ def handwriting(t):
     a[..., 3] = (a[..., 3] * np.clip((xe - xs) / 18, 0, 1)[None, :]).astype(np.uint8)
     return Image.fromarray(a)
 
+# ---- club CTA above the head, after the handwriting has been read ----
+def text_img(lines, y0, step, fonts, grad=None):
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    if grad:
+        yy = np.arange(H); a = np.clip((grad[0] - yy) / grad[1], 0, 1) * grad[2]
+        g = np.zeros((H, W, 4), np.uint8); g[..., 3] = (a * 255).astype(np.uint8)[:, None]; im.alpha_composite(Image.fromarray(g))
+    d = ImageDraw.Draw(im); y = y0
+    for l in lines:
+        if l is None: y += step * 0.45; continue
+        wd = sum(d.textlength(t, font=fonts[k]) for t, k in l); x = 540 - wd / 2
+        for t, k in l:
+            fill = PINK if k == 2 else (255, 255, 255)
+            s = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ImageDraw.Draw(s).text((x, y + 3), t, font=fonts[k], fill=(0, 0, 0, 190), anchor="lm")
+            im.alpha_composite(s.filter(ImageFilter.GaussianBlur(7))); ImageDraw.Draw(im).text((x, y), t, font=fonts[k], fill=fill, anchor="lm")
+            x += d.textlength(t, font=fonts[k])
+        y += step
+    return im
+HW_OUT, CTA0 = 10.85, 10.95
+CTA = text_img([[("Если устала ", 0), ("страдать по мужчине", 1)], [("и хочешь наконец ", 0), ("отпустить его", 1)],
+                [("и снова быть ", 0), ("счастливой", 1), (" —", 0)], [("приходи в мой ", 0), ("женский клуб", 2), (".", 0)], None,
+                [("Пиши ", 0), ("ПРАЙМ", 2), (" — пришлю доступ.", 0)]],
+               170, 66, {0: F_CM, 1: F_CB, 2: F_CB}, grad=(720, 360, 0.55))
+
 def overlay(t):
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    if t < 2.05: im.alpha_composite(fade(HOOK, min(t / 0.2, (2.05 - t) / 0.25)))
+    if t < 2.05: im.alpha_composite(fade(HOOK, 0.72 * min(1, t / 0.2, (2.05 - t) / 0.25)))   # slightly see-through, like the ref
     if T_TYPE0 - 0.2 <= t < T_SEND:
         n = int(len(MSG) * np.clip((t - T_TYPE0) / (T_TYPE1 - T_TYPE0), 0, 1))
         im.alpha_composite(fade(bar(MSG[:n]), min((t - T_TYPE0 + 0.2) / 0.2, (T_SEND - t) / 0.1)))
@@ -87,11 +111,12 @@ def overlay(t):
     if T_REPLY <= t < T_OUT + 0.3:
         k = min(1, (t - T_REPLY) / 0.2)
         im.alpha_composite(fade(B2, min(k, (T_OUT + 0.3 - t) / 0.3)))
-    if t >= HW0: im.alpha_composite(handwriting(t))
+    if HW0 <= t < HW_OUT: im.alpha_composite(fade(handwriting(t), min(1, (HW_OUT - t) / 0.2)))
+    if t >= CTA0: im.alpha_composite(fade(CTA, min(1, (t - CTA0) / 0.35)))
     return im
 
-# ---- picture: wide 1.4 s → phone close-up (slowed to fill to the 8.8 s cut) → portrait to the end ----
-SH = [(0.2, 1.6, 1.0), (3.567, 9.6, (8.8 - 1.4) / (9.6 - 3.567)), (10.567, 10.567 + (TOT - 8.8) + 0.05, 1.0)]
+# ---- picture: wide 1.4 s → phone close-up (slowed to fill to the 8.8 s cut) → portrait from her head turn (src 9.6) to the end ----
+SH = [(0.2, 1.6, 1.0), (3.567, 9.6, (8.8 - 1.4) / (9.6 - 3.567)), (9.6, 9.6 + (TOT - 8.8) + 0.05, 1.0)]
 vf = f"[0:v]scale={W}:{H},setsar=1,fps={FPS},split=3[s0][s1][s2];"
 for i, (a, b, k) in enumerate(SH): vf += f"[s{i}]trim={a}:{b},setpts=(PTS-STARTPTS)*{k:.4f},framerate=fps={FPS}[v{i}];"
 vf += "[v0][v1][v2]concat=n=3:v=1:a=0[v]"

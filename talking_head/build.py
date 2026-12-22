@@ -50,6 +50,9 @@ for _, ids in segs:
     b = min(r[0][0] + 0.05, r[0][1]) if r else quietest(w1["e"] - 0.05, min(ns - 0.02, w1["e"] + 0.3))
     a = START.get(ids[0], a); b = END.get(ids[-1], b)               # hand-checked cut points where speech runs on without a pause
     cuts.append((a, b, ids))
+if os.environ.get("CUTS"):
+    for a, b, ids in cuts: print(f"{a:8.2f} {b:8.2f}  {ids[0]}-{ids[-1]}  {' '.join(words[i]['w'] for i in ids)[:60]}")
+    sys.exit(0)
 outw = {}; t = 0.0
 for a, b, ids in cuts:
     for i in ids: outw[i] = (words[i]["s"] - a + t, words[i]["e"] - a + t)
